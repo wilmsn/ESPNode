@@ -1,6 +1,10 @@
 #ifndef _AUDIODISPLAY_H_
 #define _AUDIODISPLAY_H_
 
+#define FONT1_MAX_CHAR_PER_LINE 10
+#define FONT2_MIN_CHAR_PER_LINE 7
+#define FONT2_MAX_CHAR_PER_LINE 17
+
 /**
  * @brief Generische Anzeige für das Audiomodul, nur als Elternklasse verwenden
  */
