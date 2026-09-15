@@ -61,3 +61,6 @@
 [submodule "lib/SdFat"]
 	path = lib/SdFat
 	url = git@github.com:greiman/SdFat.git
+[submodule "lib/ai-esp32-rotary-encoder"]
+	path = lib/ai-esp32-rotary-encoder
+	url = git@github.com:wilmsn/ai-esp32-rotary-encoder.git
