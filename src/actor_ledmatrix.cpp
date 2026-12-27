@@ -1,6 +1,38 @@
 #include "config.h"
+#ifdef USE_LED_MATRIX
 #include "common.h"
 #include "actor_ledmatrix.h"
+
+void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const char* _keyword,
+               bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, 
+               const char* _slider_label, const char* _slider_keyword) {
+  Switch_OnOff::begin(_html_place, _label, _keyword, 
+                      _start_value, _on_value, _is_state, _slider_val, 15, 1, 
+                      _slider_label, _slider_keyword, false);
+  matrix = new LED_Matrix(LEDMATRIX_DIN, LEDMATRIX_CLK, LEDMATRIX_CS, LEDMATRIX_DEVICES_X, LEDMATRIX_DEVICES_Y);
+  matrix->begin();
+  for (unsigned int address=0; address < LEDMATRIX_DEVICES_X * LEDMATRIX_DEVICES_Y ; address++) {
+    matrix->displayTest(address, true);
+    delay(200);
+    matrix->displayTest(address, false);
+  }
+  matrix->setIntensity(_slider_val);
+  matrix->clear();
+  matrix->setCursor(8,8);
+  matrix->print("init");
+  matrix->display();
+  delay(1000);
+  matrix->clear();
+  matrix->display();
+  if (get_switch_val()) {
+    matrix->on();
+  } else {
+    matrix->off();
+  }
+  html_init_set = true;
+  html_info_set = true;
+  mqtt_info_set = false; 
+}
 
 void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const char* _keyword,
                bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, uint8_t _slider_no, 
@@ -34,7 +66,6 @@ void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const c
   html_init_set = true;
   html_info_set = true;
   mqtt_info_set = true; 
-
 }
 
 bool Actor_LEDMatrix::set(const String& _cmnd, const String& _val) {
@@ -184,3 +215,4 @@ void Actor_LEDMatrix::getMatrixFB(String& fb_cont) {
     }
   }
 }
+#endif // USE_LED_MATRIX

@@ -11,6 +11,7 @@ unsigned int stat_no;
 /// @brief Ein Schalter der auf "true" gesetzt wird falls ein "set" Befehl abgearbeitet wurde.
 extern bool cmd_valid;
 bool cmd_valid = false;
+unsigned int cmd_no = 0;
 
 void show_settings() {
   String myjson = String("{\"stat_1\":\"looptimealarm: ") + String(loop_time_alarm) + String(" ms\"") +
@@ -34,6 +35,50 @@ void console_help() {
   stat_str += String("\"looptimealarm=<Maximalzeit in ms>\"");
   stat_str += String("}");
   sendWsMessage(stat_str);
+}
+
+void dispatchWsCmd(const String &cmd, const String &value) {
+#if defined(DEBUG_SERIAL_WEB)
+  Serial.print("Websocket cmd: ");
+  Serial.print(cmd);
+  Serial.print(" value: ");
+  Serial.println(value);
+#endif
+  if (cmd == "ws_sysinfo") prozess_sysinfo();
+  else if (cmd == "wifiscan") prozess_wifiscan();
+  else if (cmd == "wifishow") prozess_wifishow();
+  else prozess_cmd(cmd, value);
+}
+
+String readJsonToken(const String &src, int &idx) {
+  int n = src.length();
+  while (idx < n && (src[idx] == ' ' || src[idx] == '\t' || src[idx] == '\r' || src[idx] == '\n')) idx++;
+  if (idx >= n) return "";
+
+  if (src[idx] == '"') {
+    idx++;
+    String out;
+    while (idx < n && src[idx] != '"') {
+      if (src[idx] == '\\' && idx + 1 < n) {
+        idx++;
+        char esc = src[idx++];
+        if (esc == 'n') out += '\n';
+        else if (esc == 'r') out += '\r';
+        else if (esc == 't') out += '\t';
+        else out += esc;
+      } else {
+        out += src[idx++];
+      }
+    }
+    if (idx < n && src[idx] == '"') idx++;
+    return out;
+  }
+
+  int start = idx;
+  while (idx < n && src[idx] != ',' && src[idx] != '}' && src[idx] != ':') idx++;
+  String out = src.substring(start, idx);
+  out.trim();
+  return out;
 }
 
 // Kommentiert in main.h

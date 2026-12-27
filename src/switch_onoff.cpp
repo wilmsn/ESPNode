@@ -1,5 +1,7 @@
-#include "switch_onoff.h"
+#include "config.h"
+#ifdef USE_SWITCH_ONOFF
 #include "common.h"
+#include "switch_onoff.h"
 
 Switch_OnOff::Switch_OnOff(){
   this->hw_pin1 = 0;
@@ -102,7 +104,7 @@ void Switch_OnOff::begin(const char* _html_place, const char* _html_label, const
 }
 
 void Switch_OnOff::do_switch(bool new_state) {
-  if ( this->switch_is_on != new_state ) {
+  if ( new_state ) {
     store_diagramm(new_state);
     if ( this->slider_used ) {
       if ( this->hw_pin1_used ) {
@@ -132,8 +134,7 @@ void Switch_OnOff::do_switch(bool new_state) {
   }
   this->switch_is_on = new_state;
   this->state = String(this->switch_is_on?"1":"0");
-  this->html_update_set = true;
-
+  html_update_set = true;
   this->mqtt_stat_str = String("\"") + this->keyword + String("\":") + String(this->switch_is_on?"1":"0");
   if (this->slider_used) {
     this->mqtt_stat_str += String(",\"") + this->slider_keyword + String("\":") + String(this->slider_value);
@@ -416,3 +417,4 @@ uint8_t Switch_OnOff::timer_progress() {
   return retval;
 }
 
+#endif // USE_SWITCH_ONOFF

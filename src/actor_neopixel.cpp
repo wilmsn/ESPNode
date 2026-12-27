@@ -1,4 +1,6 @@
 #include "config.h"
+#ifdef USE_NEOPIXEL
+#include "common.h"
 #include "actor_neopixel.h"
 
 // TODO: Erweiterung auf mehr Pixel, Farbwahl, Effekte, ...
@@ -54,3 +56,4 @@ void Actor_NeoPixel::html_update(String& _html_update) {
   Switch_OnOff::html_update(_html_update);
 }
 
+#endif // USE_NEOPIXEL

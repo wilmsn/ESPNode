@@ -64,3 +64,9 @@
 [submodule "lib/ai-esp32-rotary-encoder"]
 	path = lib/ai-esp32-rotary-encoder
 	url = git@github.com:wilmsn/ai-esp32-rotary-encoder.git
+[submodule "lib/NTPClient"]
+	path = lib/NTPClient
+	url = https://github.com/arduino-libraries/NTPClient
+[submodule "lib/Rtc"]
+	path = lib/Rtc
+	url = https://github.com/Makuna/Rtc.git

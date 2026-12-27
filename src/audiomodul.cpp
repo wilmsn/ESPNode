@@ -1,4 +1,5 @@
-#ifdef ESP32
+#ifdef USE_AUDIOMODUL
+
 #include "audiomodul.h"
 #include "common.h"
 
@@ -1071,4 +1072,4 @@ bool AudioModul::getSongByNumber(fs::FS &fs, uint16_t albumNo, uint16_t songNo) 
 }
 
 #endif //USE_AUDIO_MEDIA
-#endif //USE_ESP32
+#endif //USE_AUDIOMODUL

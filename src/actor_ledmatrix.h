@@ -1,37 +1,51 @@
 #ifndef _ACTOR_LEDMATRIX_H_
 #define _ACTOR_LEDMATRIX_H_
+//#include "config.h"
 #include "switch_onoff.h"
 #include "LED_Matrix.h"
+#define USE_SWITCH_ONOFF
 
 /**
  * HW-Pin für das Clock der LED Matrix
  */
+#ifndef LEDMATRIX_CLK
 #define LEDMATRIX_CLK        5  /* D1 */
+#endif
 
 /**
  * HW-Pin für das Data-In der LED Matrix
  */
+#ifndef LEDMATRIX_DIN
 #define LEDMATRIX_DIN        0  /* D3 */
+#endif
 
 /**
  * HW-Pin für das Chip-Select der LED Matrix
  */
+#ifndef LEDMATRIX_CS
 #define LEDMATRIX_CS         2  /* D4 */
+#endif
 
 /**
  * Nummer der Displayblöcke (8*8 LED) in X Richtung
  */
+#ifndef LEDMATRIX_DEVICES_X
 #define LEDMATRIX_DEVICES_X  4
+#endif
 
 /**
  * Nummer der Displayblöcke (8*8 LED) in Y Richtung
  */
+#ifndef LEDMATRIX_DEVICES_Y
 #define LEDMATRIX_DEVICES_Y  3
+#endif
 
 /**
  * Länge des Chararrays zur Aufnahme einer Textzeile auf der LED Matrix
  */
+#ifndef LINE_SIZE
 #define LINE_SIZE            8
+#endif
 
 /**
  * @brief Ein abgeleitetes Objekt für eine eine LED Matrix Anzeige.
@@ -40,6 +54,22 @@
 class Actor_LEDMatrix : public Switch_OnOff {
 
 public:
+    /**
+     * @brief Die initialisierung dieses Objektes ohne MQTT
+     * @param _html_place Der Einbauplatz auf der HTML Seite für den Ein/Aus Schalter
+     * @param _label Ein Beschriftungslabel für den Schalter
+     * @param _keyword Das Schlüsselwort für den Schalter
+     * @param _start_value Der Wert nach dem Einschalten (false = aus; true = ein)
+     * @param _on_value Der logische Wert des IO Pins im eingeschalteten Zustand (false = aus; true = ein)
+     * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
+     * @param _slider_val Der Wert des Schiebereglers (Steuert die Helligkeit des Displays)
+     * @param _slider_label Eine Beschriftung für den Schieberegler
+     * @param _slider_keyword Ein Keyword für den Schieberegler
+     */
+    void begin(const char* _html_place, const char* _label, const char* _keyword,
+               bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, 
+               const char* _slider_label, const char* _slider_keyword);
+
     /**
      * @brief Die initialisierung dieses Objektes
      * @param _html_place Der Einbauplatz auf der HTML Seite für den Ein/Aus Schalter
@@ -62,7 +92,6 @@ public:
                bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, uint8_t _slider_no, 
                const char* _slider_label, const char* _slider_keyword,
                const char* _mqtt_line, const char* _mqtt_graph, bool _show_diagramm);
-
     /**
      * @brief Die "set" Methode des Actors.
      * Hier wird geprüft ob das Kommando für diesen Aktor bestimmt ist, wenn ja wird es ausgeführt.
@@ -121,12 +150,6 @@ public:
      */
     void loop(time_t now);
 
-private:
-    /**
-     * @brief Sammelt alle nötigen Daten für ein Webupdate als Teil-Json, schickt sie abernicht ab..
-     */    
-//    void update4web(String& myjson);
-
     /**
      * @brief Gibt eine Zeile im Display aus
      * Dabei haben die ersten 6 Zeichen im übergebenen Zeichenarray eine besondere Bedeutung:
@@ -152,6 +175,8 @@ private:
      * @param rohtext Der übergebene Text
      */
     void print_graph(const char* rohtext);
+
+private:
 
     /**
      * @brief Nimmt das Schlüsselword für den Zeilentext auf

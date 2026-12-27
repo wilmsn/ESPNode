@@ -25,6 +25,8 @@ RF24 Gateway:
 // Produktive Nodes
 //****************************************************
 #if defined(NODE_FLUR)
+#ifndef HOSTNAME
+
 #define USE_SWITCH_ONOFF
 #include "switch_onoff.h"
 #define USE_SENSOR_18B20
@@ -46,9 +48,14 @@ RF24 Gateway:
 #define RF24GW_HUB_SERVER        "rpi1.fritz.box"
 #define RF24GW_NO                102
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_FLUR
 //****************************************************
 #if defined(NODE_TERASSE)
+#ifndef HOSTNAME
+
 #define USE_SWITCH_ONOFF
 #include "switch_onoff.h"
 #define USE_SENSOR_18B20
@@ -77,9 +84,14 @@ RF24 Gateway:
 #define RF24GW_HUB_SERVER        "rpi1.fritz.box"
 #define RF24GW_NO                104
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_TERASSE
 //*****************************************************
 #if defined(NODE_TEICH)
+#ifndef HOSTNAME
+
 #define USE_SWITCH_ONOFF
 #include "switch_onoff.h"
 #define USE_SENSOR_18B20
@@ -101,9 +113,14 @@ RF24 Gateway:
 #define RF24GW_HUB_SERVER        "rpi1.fritz.box"
 #define RF24GW_NO                101
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_TEICH
 //-----------------------------------------------------
 #if defined(NODE_WOHNZIMMERLICHT)
+#ifndef HOSTNAME
+
 #define USE_SWITCH_ONOFF
 #include "switch_onoff.h"
 
@@ -117,10 +134,6 @@ RF24 Gateway:
 
 #define MODULE1_DEFINITION       Switch_OnOff module1;
 #define MODULE1_BEGIN_STATEMENT  module1.begin("sw1", "Wohnzimmerlicht", "wohnzimmerlicht", "wohnzimmerlicht", false, false, false, 12, true);
-//#define MODULE1_BEGIN_STATEMENT  module1.begin("sw1", "Wohnzimmerlicht", "wohnzimmerlicht", "wohnzimmerlicht", false, false, false, 12, 0, true, true);
-/*    void begin(const char* _html_place, const char* _label, const char* _mqtt_name, const char* _keyword,
-               bool _start_value, bool _on_value, bool _is_state, uint8_t _hw_pin_relais, uint8_t _hw_pin2_taster, 
-               bool _taster_ruhezustand, bool _show_diagramm = false); */
 
 #define MODULE2_DEFINITION       Switch_OnOff module2;
 #define MODULE2_BEGIN_STATEMENT  module2.begin("sw2", "WohnzimmerTest", "wohnzimmertest", "wohnzimmertest", false, false, false, 13, true);
@@ -128,9 +141,13 @@ RF24 Gateway:
 #define MQTT_CLIENT              "wohnzimmerlicht"
 #define MQTT_TOPICP2             "wohnzimmerlicht"
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_WOHNZIMMERLICHT
 //*****************************************************
 #if defined(NODE_WOHNZIMMER)
+#ifndef HOSTNAME
 
 #define USE_ACTOR_LEDMATRIX
 #include "actor_ledmatrix.h"
@@ -156,11 +173,15 @@ RF24 Gateway:
 #define RF24GW_NO                103
 #define DO_LOG_RF24              true
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
-
+#endif //NODE_WOHNZIMMER
 //-----------------------------------------------------
 
 #if defined(NODE_KUECHENRADIO)
+#ifndef HOSTNAME
+
 // Nur lauffähig auf ESP32 !!!
 #ifdef ESP32
 #define USE_AUDIOMODUL
@@ -199,9 +220,14 @@ RF24 Gateway:
 #else
 #warning "Audio läuft nur auf dem ESP32"
 #endif
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_KUECHENRADIO
 //-------------------------------------------------------
 #if defined(NODE_WOHNZIMMERRADIO)
+#ifndef HOSTNAME
 
 // Nur lauffähig auf ESP32 !!!
 #ifdef ESP32
@@ -234,7 +260,11 @@ RF24 Gateway:
 #else
 #error "Audio läuft nur auf dem ESP32 / ESP32-S3"
 #endif
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_WOHNZIMMERRADIO
 //-----------------------------------------------------
 
 //*****************************************************
@@ -245,51 +275,72 @@ RF24 Gateway:
 //    Lauffähig auf ESP8266 oder ESP32,ESP32S3,...    
 //-----------------------------------------------------
 #ifdef NODEMINIMAL
+#ifndef HOSTNAME
+
 #define HOSTNAME               "nodeminimal"
 #define HOST_DISCRIPTION       "Ein minimaler Node als Zwischenschritt zum Update auf 1M ESP8266"
 #define MAGICNO                 0
 #define MINIMALNODE             true
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODEMINIMAL
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++
 //    NODESIMPLE
 //    Ein Node ohne externe Elemente.
-//    Lauffähig auf ESP8266 oder ESP32,ESP32S3,...    
+//    Lauffähig auf ESP8266 oder ESP32, ESP32S3,...    
 //-----------------------------------------------------
 #ifdef NODESIMPLE
-#ifdef CONFIG_IDF_TARGET_ESP32S3
-#include "actor_neopixel.h"
-#else
-#include "switch_onoff.h"
-#endif
+#ifndef HOSTNAME
+
 #define HOSTNAME               "nodesimple"
 #define HOST_DISCRIPTION       "Ein Node ohne externe Elemente"
 #define DEBUG_SERIAL_WEB
 #define DEBUG_SERIAL_MODULE
 #define DEBUG_SERIAL_MQTT
+#define MAGICNO                 0
+#define DO_LOG_SYSTEM           true
+
+// Festlegung für den ESP32S3
 #ifdef CONFIG_IDF_TARGET_ESP32S3
+#define USE_ACTOR_NEOPIXEL
+#include "actor_neopixel.h"
 #define MODULE1_DEFINITION      Actor_NeoPixel module1;
 #define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "Neopixel", "rgb", 48, 1);
-#else
-#define MODULE1_DEFINITION      Switch_OnOff module1;
-#ifdef CONFIG_IDF_TARGET_ESP32
-#define LED_BUILTIN             2
-#define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "interne LED", "int_led", false, true, false, LED_BUILTIN, false);
-#else
-#define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "interne LED", "int_led", false, false, false, LED_BUILTIN, false);
-#endif //CONFIG_IDF_TARGET_ESP32
 #endif //CONFIG_IDF_TARGET_ESP32S3
-#define DO_LOG_SYSTEM           true
-#define MAGICNO                 0
 
-#endif
+// Festlegung für den ESP32
+#ifdef CONFIG_IDF_TARGET_ESP32
+#define USE_SWITCH_ONOFF
+#include "switch_onoff.h"
+#define LED_BUILTIN             2
+#define MODULE1_DEFINITION      Switch_OnOff module1;
+#define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "interne LED", "int_led", false, true, false, LED_BUILTIN, false);
+#endif //CONFIG_IDF_TARGET_ESP32
+
+// Festlegung für einen ESP8266
+#ifdef CONFIG_IDF_TARGET_ESP8266
+#define USE_SWITCH_ONOFF
+#include "switch_onoff.h"
+#define MODULE1_DEFINITION      Switch_OnOff module1;
+#define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "interne LED", "int_led", false, false, false, LED_BUILTIN, false);
+#endif //CONFIG_IDF_TARGET_ESP8266
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
+#endif //NODE_CONFIG_ACTIVATED
+#endif //NODESIMPLE
 //-----------------------------------------------------
 //****************************************************
 // Hier ein Node mit Temperatursensor 18B20.
 // Der Temperatursensor MUSS an GPIO 4 angeschlossen sein oder die Datei "sensor_18B20.cpp" muss abgeändert werden!
 #ifdef NODE18B20
-//#define USE_SWITCH_ONOFF
+#ifndef HOSTNAME
+
+#define USE_SWITCH_ONOFF
 #include "switch_onoff.h"
-//#define USE_SENSOR_18B20
+#define USE_SENSOR_18B20
 #include "sensor_18B20.h"
 
 #define DEBUG_SERIAL_WEB
@@ -309,13 +360,17 @@ RF24 Gateway:
 #define MODULE2_DEFINITION       Sensor_18B20 module2;
 #define MODULE2_BEGIN_STATEMENT  module2.begin("out1","Temperatur","Temperatur");
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE18B20
 //-----------------------------------------------------
 //****************************************************
 // Hier ein Node mit einem Bosch Temperatursensor, einer zusätzlichen LED an GPIO 0 und einem RF24-Gateway
 // Jede LED kann ein- oder ausgeschaltet werden.
 // Je nach verwendetem Bosch Sensor werden bis zu 3 Meßwerte (Temperatur, Luftfeuchte und Lutdruck) angezeigt.
 #ifdef NODEBOSCH
+#ifndef HOSTNAME
 
 #define USE_SWITCH_ONOFF
 #include "switch_onoff.h"
@@ -350,13 +405,17 @@ RF24 Gateway:
 #define DO_LOG_WEB               true
 #define DO_LOG_SYSTEM            true
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODEBOSCH
 //-----------------------------------------------------
 //****************************************************
 // Hier ein Witty Node, dessen 4 LED (interne + RGB) als einzelne Schalter angesteuert werden.
 // Dabei kann jede LED ein- oder ausgeschaltet werden. Die maximale Helligkeit der RGB Leds wird mittels
 // Schieberegler eingestellt.
 #ifdef WITTYNODE
+#ifndef HOSTNAME
 
 #define DEBUG_SERIAL_MODULE
 #define DEBUG_SERIAL_WEB
@@ -404,7 +463,10 @@ RF24 Gateway:
 #define MODULE5_DEFINITION      Sensor_LDR module5;
 #define MODULE5_BEGIN_STATEMENT module5.begin("out1", "LDR", "ldr");
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //WITTYNODE
 //-----------------------------------------------------
 //****************************************************
 // Hier ein Node mit ESP32 S3 DevKitC 1 ohne externe Bauteile.
@@ -412,6 +474,8 @@ RF24 Gateway:
 // Jede LED kann ein- oder ausgeschaltet werden. Die maximale Helligkeit der RGB Leds wird mittels
 // Schieberegler eingestellt.
 #if defined(ESP32S3_NODE)
+#ifndef HOSTNAME
+
 #ifdef CONFIG_IDF_TARGET_ESP32S3
 #define USE_SWITCH_ONOFF
 #include "switch_onoff.h"
@@ -431,9 +495,15 @@ RF24 Gateway:
 #define MAGICNO                 0
 
 #endif //CONFIG_IDF_TARGET_ESP32S3
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"   
 #endif
+#endif //ESP32S3_NODE
 //-----------------------------------------------------
 #if defined(NODE_DISPLAYTEST)
+#ifndef HOSTNAME
+
 #include "switch_onoff.h"
 
 #define DEBUG_SERIAL_MODULE
@@ -455,9 +525,51 @@ RF24 Gateway:
 #define MODULE1_DEFINITION       Switch_OnOff module1;
 #define MODULE1_BEGIN_STATEMENT  module1.begin("sw1", "int. LED", "led", false, false, false, 2, false);
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_DISPLAYTEST
+//-----------------------------------------------------
+//-----------------------------------------------------
+#if defined(NODE_MATRIXUHR)
+#ifndef HOSTNAME
+
+#undef TZ_INFO
+#undef NTP_SERVER
+#define TZ_INFO     "CET-1CEST-2,M3.5.0/02:00:00,M10.5.0/03:00:00"
+#define NTP_SERVER  "th.pool.ntp.org"
+
+#define USE_MATRIX_UHR
+
+#define MAGICNO                  12
+
+#define DEBUG_SERIAL_MODULE
+#define DEBUG_SERIAL_WEB
+#define LEDMATRIX_CLK        27
+#define LEDMATRIX_DIN        25
+#define LEDMATRIX_CS         26
+#define LEDMATRIX_DEVICES_X  4
+#define LEDMATRIX_DEVICES_Y  1
+//#define HAS_RTC
+
+#define HOSTNAME                 "Matrixuhr"
+#define HOST_DISCRIPTION         "Eine Matrixuhr"
+
+#include "actor_matrix_uhr.h"
+#define MODULE1_DEFINITION       Actor_Matrix_Uhr module1;
+#define MODULE1_BEGIN_STATEMENT  module1.begin("sw1", "Anzeige", "display", true, true, true, 3, 1, "Helligkeit", "intensity");
+
+#define DO_LOG_WEB               true
+#define DO_LOG_MODULE            true
+#define DO_LOG_SYSTEM            true
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
+#endif
+#endif //NODE_MATRIXUHR
 //-----------------------------------------------------
 #if defined(NODE_AUDIO)
+#ifndef HOSTNAME
 
 #ifdef ESP32
 #define USE_DISPLAY_GC9A01A
@@ -472,7 +584,7 @@ RF24 Gateway:
 #define USE_ROTARY
 #define ROTARY_ENCODER_VCC_PIN     -1
 #define ROTARY_ENCODER_STEPS       4
-#define ROTARY_ENCODER_R_PULLDOWN  false
+#define ROTARY_ENCODER_R_PULLDOWN  true //false
 
 #include "audiomodul.h"
 #define MAGICNO                 0
@@ -494,10 +606,15 @@ RF24 Gateway:
 #else
 #warning "Audio läuft nur auf dem ESP32-S3"
 #endif
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_AUDIO
 
 //-----------------------------------------------------
 #if defined(NODE_TTGO_T_DISPLAY)
+#ifndef HOSTNAME
 
 #ifdef ESP32
 #define USE_AUDIOMODUL
@@ -527,10 +644,14 @@ RF24 Gateway:
 #else
 #warning "Audio läuft nur auf dem ESP32"
 #endif
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_TTGO_T_DISPLAY
 //-----------------------------------------------------
 #if defined(NODE_ROTARYTEST)
-
+#ifndef HOSTNAME
 
 #define USE_ROTARYTEST
 #define USE_ROTARYMODUL
@@ -552,8 +673,10 @@ void RotaryTest::begin(const char* html_place, const char* label, const char* mq
 #define DO_LOG_SYSTEM           true
 #define MAGICNO                 0
 
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif
+#endif //NODE_ROTARYTEST
 
 
-#endif
-//_NODE_SETTINGS_H_
+#endif //_NODE_SETTINGS_H_

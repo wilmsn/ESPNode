@@ -1,5 +1,7 @@
-#include "sensor_ldr.h"
+#include "config.h"
+#ifdef USE_SENSOR_LDR
 #include "common.h"
+#include "sensor_ldr.h"
 
 void Sensor_LDR::begin(const char* _html_place, const char* _html_label, const char* _keyword) {
   Base_Generic::begin(_html_place, _html_label, _keyword);
@@ -30,3 +32,5 @@ void Sensor_LDR::html_info(String& _html_info) {
 void Sensor_LDR::mqtt_stat(String& _mqtt_stat) {
   _mqtt_stat += String("\"LDR\":") + String(this->value);
 }
+
+#endif // USE_SENSOR_LDR

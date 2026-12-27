@@ -13,15 +13,15 @@
 // Hier wird der zu erzeugende Node aktiviert
 // Achtung: Es darf nur ein Node ausgewählt werden!
 //#define NODEMINIMAL         // Test eines Updatenodes
-//#define NODESIMPLE
+#define NODESIMPLE
 //#define NODE18B20
 //#define NODEBOSCH
 //#define WITTYNODE
 //#define ESP32S3_NODE
 //#define NODE_DISPLAYTEST
-#define NODE_AUDIO
+//#define NODE_AUDIO
 //#define NODE_TTGO_T_DISPLAY
-
+//#define NODE_MATRIXUHR
 // meine produktiven Nodes
 //#define NODE_WOHNZIMMERLICHT
 //#define NODE_WOHNZIMMER
@@ -37,11 +37,11 @@
 // Change below to your requirements and infrastructure.
 //---------------------------
 // Network Time Protocoll
-#define NTP_SERVER  "de.pool.ntp.org"
-#define TZ_INFO     "CET-1CEST,M3.5.0/03,M10.5.0/03"
+//#define NTP_SERVER  "de.pool.ntp.org"
+//#define TZ_INFO     "CET-1CEST,M3.5.0/03,M10.5.0/03"
 //#define TZ_INFO     "CET-1CEST-2,M3.5.0/02:00:00,M10.5.0/03:00:00"
-//#define NTP_SERVER  "th.pool.ntp.org"
-//#define TZ_INFO     "WIB-7"
+#define NTP_SERVER  "th.pool.ntp.org"
+#define TZ_INFO     "WIB-7"
 // enter your time zone (https://remotemonitoringsystems.ca/time-zone-abbreviations.php)
 
 // MQTT Default Configuration
@@ -218,6 +218,10 @@
 #endif
 
 //Settings for Logging
+#ifndef DO_LOG_CRITICAL
+#define DO_LOG_CRITICAL                 false
+#endif //DO_LOG_CRITICAL
+
 #ifndef DO_LOG_WEB
 #define DO_LOG_WEB                      false
 #endif //DO_LOG_WEB
@@ -237,10 +241,6 @@
 #ifndef DO_LOG_RF24
 #define DO_LOG_RF24                     false
 #endif //DO_LOG_RF24
-
-#ifndef DO_LOG_CRITICAL
-#define DO_LOG_CRITICAL                 false
-#endif //DO_LOG_CRITICAL
 
 ///@brief Settings for mqtt topic
 ///Der Part1 des MQTT Topics nimmt nur einen der 3 vordefinierten Werte auf. Deshalb sind hier 5 Zeichen hinreichend.
@@ -285,9 +285,9 @@
 #ifdef ESP8266
 // Einstellungen für das RF24 Funkmodul auf dem ESP8266
 // Folgende Pins sind fest vergeben:
-#define RF24_RADIO_MISO_PIN   12
-#define RF24_RADIO_MOSI_PIN   13
-#define RF24_RADIO_SCK_PIN    14
+#define RF24_RADIO_MISO_PIN            12
+#define RF24_RADIO_MOSI_PIN            13
+#define RF24_RADIO_SCK_PIN             14
 #ifndef RF24_RADIO_CE_PIN
 ///Anschlusspin für den CE Pin des Funkmodules
 #define RF24_RADIO_CE_PIN              15
@@ -305,16 +305,16 @@
 #warning "ESP32 Node - Achtung: Die Pinbelegung für die RF24 Hardware muss geändert werden !!!!!"
 // Einstellungen für das RF24 Funkmodul auf dem ESP32
 // Folgende Pins sind fest vergeben:
-#define RF24_RADIO_MISO_PIN   19
-#define RF24_RADIO_MOSI_PIN   20
-#define RF24_RADIO_SCK_PIN    21
+#define RF24_RADIO_MISO_PIN            19
+#define RF24_RADIO_MOSI_PIN            20
+#define RF24_RADIO_SCK_PIN             21
 #ifndef RF24_RADIO_CSN_PIN
 ///Anschlusspin für den CSN Pin des Funkmodules
-#define RF24_RADIO_CSN_PIN    0
+#define RF24_RADIO_CSN_PIN             0
 #endif
 #ifndef RF24_RADIO_CE_PIN
 ///Anschlusspin für den CE Pin des Funkmodules
-#define RF24_RADIO_CE_PIN     0
+#define RF24_RADIO_CE_PIN              0
 #endif
 #endif // RF24GW
 #endif // CONFIG_IDF_TARGET_ESP32
@@ -324,16 +324,16 @@
 #warning "ESP32S3 Node - Achtung: Die Pinbelegung für die RF24 Hardware muss geändert werden !!!!!"
 // Einstellungen für das RF24 Funkmodul auf dem ESP32S3
 // Folgende Pins sind fest vergeben:
-#define RF24_RADIO_MISO_PIN   19
-#define RF24_RADIO_MOSI_PIN   20
-#define RF24_RADIO_SCK_PIN    21
+#define RF24_RADIO_MISO_PIN            19
+#define RF24_RADIO_MOSI_PIN            20
+#define RF24_RADIO_SCK_PIN             21
 #ifndef RF24_RADIO_CSN_PIN
 ///Anschlusspin für den CSN Pin des Funkmodules
-#define RF24_RADIO_CSN_PIN    0
+#define RF24_RADIO_CSN_PIN             0
 #endif
 #ifndef RF24_RADIO_CE_PIN
 ///Anschlusspin für den CE Pin des Funkmodules
-#define RF24_RADIO_CE_PIN     0 
+#define RF24_RADIO_CE_PIN              0
 #endif
 #endif // RF24GW
 #endif // CONFIG_IDF_TARGET_ESP32S3

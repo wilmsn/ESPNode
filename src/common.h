@@ -18,6 +18,12 @@
 #include <time.h>
 #include <Uptime.h>
 #include <ElegantOTA.h>
+#include <DNSServer.h>
+#include "prefs.h"
+#include "commands.h"
+#include "mqtt.h"
+#include "RF24.h"
+#include "wifimanager.h"
 
 #ifdef ESP32
 #include <Preferences.h>
@@ -77,37 +83,18 @@ extern void bootMessage(uint8_t txtcolor, const char* myMsg, bool newline, bool 
 #endif
 
 // Modul: commands
-extern String stat_str;
-extern unsigned int stat_no;
-extern void json_stat_header(String& mystr);
+
+// Modul Prefs
 
 // Modul: webserver
 extern AsyncWebSocket ws;
-void setup_webserver();
-void webserver_loop(time_t now);
+extern bool isAPMode;
+extern String wifi_ssid;
+extern String wifi_pass;
 
 // Modul: mqtt
-extern PubSubClient mqttClient;
-extern String mqtt_server;
-extern String mqtt_client;
-extern String mqtt_topic_part2;
-//extern String mqtt_topic;
-extern bool do_mqtt;
-extern bool do_log_mqtt;
-extern String mqtt_json;
-extern unsigned int mqtt_json_length_old;
-void mqtt_loop(time_t now);
-void mqtt_setup();
 
 // Modul: rf24gw
-extern bool     do_rf24gw;
-extern bool     do_log_rf24;
-extern String   rf24gw_hub_server;
-extern uint16_t rf24gw_hub_port;
-extern uint16_t rf24gw_gw_port;
-extern uint16_t rf24gw_gw_no;
-void rf24gw_setup();
-void rf24gw_loop();
 
 // Modul: main
 extern bool rebootflag;
@@ -121,7 +108,6 @@ extern String wifi_ssid2;
 extern String wifi_pass2;
 #endif
 #endif
-extern int cmd_no;
 extern Preferences preferences;
 extern unsigned long loop_time_alarm;
 extern tm timeinfo;

@@ -1,5 +1,7 @@
-#include "sensor_18B20.h"
+#include "config.h"
+#ifdef USE_SENSOR_18B20
 #include "common.h"
+#include "sensor_18B20.h"
 
 void Sensor_18B20::begin(const char* _html_place, const char* _html_label, const char* _keyword) {
   this->html_label = _html_label;
@@ -82,3 +84,4 @@ void Sensor_18B20::loop(time_t now) {
     }
   } 
 }
+#endif // USE_SENSOR_18B20

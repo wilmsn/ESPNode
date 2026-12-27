@@ -1,5 +1,7 @@
-#include "sensor_bosch.h"
+#include "config.h"
+#ifdef USE_SENSOR_BOSCH
 #include "common.h"
+#include "sensor_bosch.h"
 
 void Sensor_Bosch::begin(const char* _html_place, const char* _html_label, const char* _keyword,
                          const char* _html_place2, const char* _html_label2, const char* _keyword2,
@@ -95,3 +97,4 @@ void Sensor_Bosch::loop(time_t now) {
   }
 }
 
+#endif // USE_SENSOR_BOSCH

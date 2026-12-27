@@ -1,11 +1,18 @@
-#ifndef _WEBSERVER_H_
-#define _WEBSERVER_H_
+#ifndef _WIFIMANAGER_H_
+#define _WIFIMANAGER_H_
 
 #include "common.h"
 #include "secrets.h"
 
+extern bool webServerStarted;
 
-void setup_webserver();
+// bool isKnownNetworkAvailable();
+
+void startAPMode();
+
+bool getNTPTime();
+
+void checkResetButton(time_t now);
 
 void prozess_sysinfo();
 
@@ -38,8 +45,8 @@ void prozess_wifiscan(void);
 /// @brief Erzeugt ein JSON zur Anzeige der gefundenen Netzwerke
 void prozess_wifishow(void);
 
-/// @brief Verarbeitung der Webserveraufrufe "/cmd?[cmd]=[value]"
-/// @param request Der übergebene Datensatz
-void mk_cmd(AsyncWebServerRequest *request);
+void wifiManager_init();
 
-#endif
+void wifiManager_loop(time_t now);
+
+#endif // _WIFIMANAGER_H_
