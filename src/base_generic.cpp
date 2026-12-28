@@ -6,9 +6,8 @@ Base_Generic::Base_Generic(){
   this->html_info_set = false;
 }
 
-void Base_Generic::begin(const char* _html_place, const char* _html_label, const char* _keyword) {
+void Base_Generic::begin(const char* _keyword, const char* _html_label) {
   this->keyword = _keyword;
-  this->html_place = _html_place;
   this->html_label = _html_label;
 }
 
@@ -21,7 +20,7 @@ bool Base_Generic::set(const String& _cmnd, const String& _val) {
 
 bool Base_Generic::keyword_match(const String& _keyword) {
   bool retval = false;
-  if ( _keyword == this->keyword || _keyword == this->html_place ) {
+  if ( _keyword == this->keyword ) {
     retval = true;
   }
   return retval;

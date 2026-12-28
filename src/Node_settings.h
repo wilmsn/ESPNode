@@ -331,6 +331,53 @@ RF24 Gateway:
 #error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
 #endif //NODE_CONFIG_ACTIVATED
 #endif //NODESIMPLE
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++
+//    NODESIMPLE
+//    Ein Node ohne externe Elemente.
+//    Mit Schieberegler zur Einstellung der Helligkeit der internen LED
+//    Lauffähig auf ESP8266 oder ESP32, ESP32S3,...    
+//-----------------------------------------------------
+#ifdef NODESIMPLESLIDER
+#ifndef HOSTNAME
+
+#define HOSTNAME               "nodesimple"
+#define HOST_DISCRIPTION       "Ein Node ohne externe Elemente mit Schieberegler und Historiendiagramm"
+#define DEBUG_SERIAL_WEB
+#define DEBUG_SERIAL_MODULE
+#define DEBUG_SERIAL_MQTT
+#define MAGICNO                 0
+#define DO_LOG_SYSTEM           true
+
+// Festlegung für den ESP32S3
+#ifdef CONFIG_IDF_TARGET_ESP32S3
+#define USE_ACTOR_NEOPIXEL
+#include "actor_neopixel.h"
+#define MODULE1_DEFINITION      Actor_NeoPixel module1;
+#define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "Neopixel", "rgb", 48, 1);
+#endif //CONFIG_IDF_TARGET_ESP32S3
+
+// Festlegung für den ESP32
+#ifdef CONFIG_IDF_TARGET_ESP32
+#define USE_SWITCH_ONOFF
+#include "switch_onoff.h"
+#define LED_BUILTIN             2
+#define MODULE1_DEFINITION      Switch_OnOff module1;
+#define MODULE1_BEGIN_STATEMENT module1.begin("int_LED", "interne LED", false, true, false, LED_BUILTIN, 100,100,1, "interne LED", "int_led_sl", true);
+#endif //CONFIG_IDF_TARGET_ESP32
+
+// Festlegung für einen ESP8266
+#ifdef CONFIG_IDF_TARGET_ESP8266
+#define USE_SWITCH_ONOFF
+#include "switch_onoff.h"
+#define MODULE1_DEFINITION      Switch_OnOff module1;
+#define MODULE1_BEGIN_STATEMENT module1.begin("int_LED", "interne LED", false, false, false, LED_BUILTIN, 100, 100, 1, "LED Helligkeit", "led_sl", true);
+//#define MODULE2_BEGIN_STATEMENT module2.begin("sw2", "RGB rt", "rot", false, true, false, WITTY_RGB_RT, 100, 100, 1, "Rot Helligkeit", "rot_sl", true);
+#endif //CONFIG_IDF_TARGET_ESP8266
+
+#else
+#error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
+#endif //NODE_CONFIG_ACTIVATED
+#endif //NODESIMPLESLIDER
 //-----------------------------------------------------
 //****************************************************
 // Hier ein Node mit Temperatursensor 18B20.

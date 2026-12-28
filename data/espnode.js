@@ -1,5 +1,5 @@
 var title = "Hauptmenü";
-var htmlversion = "2.0.00.a (Dec 27 2026)";
+var htmlversion = "2.0.00.b (Dec 28 2026)";
 var ledmatrix_active = 0;
 var mqtt_active = 0;
 var rf24gw_active = 0;
@@ -7,21 +7,20 @@ var ledmatrix_x = 8;
 var ledmatrix_y = 8;
 var gateway = `ws://${window.location.hostname}/ws`;
 var websocket;
-var sw1_diadata = "", sw1_label;
-var sw2_diadata = "", sw2_label;
-var sw3_diadata = "", sw3_label;
-var sw4_diadata = "", sw4_label;
-var slider1val, slider1name, slider1label;
-var slider2val, slider2name, slider2label;
-var slider3val, slider3name, slider3label;
 var temp;
 var mqtt_active_old, mqttserver_old, mqttclient_old, mqtttopicp2_old;
 var log_module_old, log_web_old, log_system_old, log_critical_old, log_mqtt_old;
 var rf24hubname_old, rf24hubport_old, rf24gw_active_old, rf24gwno_old, rf24gwport_old, log_rf24_old;
 var tab_active;
+var show_logs = 0;
 var audio_apps = 0;
 const logs = [];
 const stats = [];
+
+const switchRegistry = new Map();
+const sensorRegistry = new Map();
+let diaTooltipState = null;
+let diaTooltipTimer = null;
 
 const show = (id) => document.getElementById(id)?.classList.remove("hidden");
 const hide = (id) => document.getElementById(id)?.classList.add("hidden");
@@ -45,7 +44,7 @@ function initWebSocket() {
 function onOpen(event) {
   console.log("Connection opened");
   if (event.data) {
-    JSON.parse(event.data, (key, val) => prozessJS(key, val));
+    onMessage(event);
   }
 }
 
@@ -54,9 +53,30 @@ function onClose(event) {
 }
 
 function onMessage(event) {
-  JSON.parse(event.data, (key, val) => {
-    if (key === "" || /^\d+$/.test(key)) return val;
+  let msg;
+  try {
+    msg = JSON.parse(event.data);
+  } catch (err) {
+    console.error("WS JSON-Fehler:", err, event.data);
+    return;
+  }
 
+  if (!msg || typeof msg !== "object") return;
+
+  const swBatch = {};
+  const sensorBatch = {};
+
+  Object.entries(msg).forEach(([key, val]) => {
+    if (key.startsWith("sw_") && val && typeof val === "object") {
+      const swName = val.name || key.slice(3);
+      swBatch[swName] = val;
+      return;
+    }
+    if (key.startsWith("sens_") && val && typeof val === "object") {
+      const sensorName = val.name || key.slice(5);
+      sensorBatch[sensorName] = val;
+      return;
+    }
     if (key.startsWith("audio_radio_add_stn")) {
       prozessJS("audio_radio_add_stn", val);
     } else if (key.startsWith("audio_media_add_album")) {
@@ -70,8 +90,14 @@ function onMessage(event) {
     } else {
       prozessJS(key, val);
     }
-    return val;
   });
+
+  if (Object.keys(swBatch).length > 0) {
+    handleNamedSwitches(swBatch);
+  }
+  if (Object.keys(sensorBatch).length > 0) {
+    handleNamedSensors(sensorBatch);
+  }
 }
 
 function onLoad() {
@@ -79,7 +105,7 @@ function onLoad() {
 }
 
 function do_cmd(cmd, attr) {
-  if (!websocket || websocket.readyState !== WebSocket.OPEN) return;
+  if (!cmd || !websocket || websocket.readyState !== WebSocket.OPEN) return;
   websocket.send(JSON.stringify({ [cmd]: String(attr) }));
 }
 
@@ -98,37 +124,218 @@ const show_tab1 = () => setActiveTab(1);
 const show_tab2 = () => setActiveTab(2);
 const show_tab3 = () => setActiveTab(3);
 
+const formatMinutes = (mins) => {
+  const m = Math.max(0, Math.floor(mins));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest > 0 ? `${h} h ${rest} min` : `${h} h`;
+};
+
+function ensureSwitchCard(swName) {
+  const container = document.getElementById("switches_container");
+  if (!container) return null;
+
+  let entry = switchRegistry.get(swName);
+  if (entry) return entry;
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.dataset.swName = swName;
+
+  const toggleBtn = document.createElement("button");
+  toggleBtn.type = "button";
+  toggleBtn.className = "button";
+  toggleBtn.addEventListener("click", () => {
+    const cur = switchRegistry.get(swName);
+    const nextVal = cur && cur.val ? "0" : "1";
+    do_cmd(swName, nextVal);
+  });
+
+  const timerBtns = document.createElement("div");
+  timerBtns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;";
+  ["1h", "2h", "3h", "4h", "5h", "6h"].forEach((dur) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "button bg_bk";
+    b.textContent = dur;
+    b.addEventListener("click", () => do_cmd(swName, dur));
+    timerBtns.appendChild(b);
+  });
+
+  const timerInfo = document.createElement("div");
+  timerInfo.className = "hidden";
+  const timerText = document.createElement("div");
+  const timerBar = document.createElement("div");
+  timerBar.style.cssText =
+    "height:6px;border-radius:3px;background:rgba(148,163,184,0.3);overflow:hidden;margin-top:4px;";
+  const timerBarFill = document.createElement("div");
+  timerBarFill.style.cssText =
+    "height:100%;width:0%;background:#22c55e;transition:width 0.3s linear;";
+  timerBar.appendChild(timerBarFill);
+  timerInfo.append(timerText, timerBar);
+
+  const sliderWrap = document.createElement("div");
+  sliderWrap.className = "hidden";
+
+  const sliderLabelEl = document.createElement("label");
+  const sliderInput = document.createElement("input");
+  sliderInput.type = "range";
+
+  sliderInput.addEventListener("input", () => {
+    const cur = switchRegistry.get(swName);
+    if (!cur?.slider) return;
+    cur.slider.val = sliderInput.value;
+    sliderLabelEl.textContent = cur.slider.label
+      ? `${cur.slider.label}: ${sliderInput.value}`
+      : String(sliderInput.value);
+  });
+
+  sliderInput.addEventListener("change", () => {
+    const cur = switchRegistry.get(swName);
+    if (!cur?.slider?.name) return;
+    do_cmd(cur.slider.name, sliderInput.value);
+  });
+
+  sliderWrap.append(sliderLabelEl, sliderInput);
+  card.append(toggleBtn, timerBtns, timerInfo, sliderWrap);
+  container.appendChild(card);
+
+  entry = {
+    name: swName,
+    label: swName,
+    val: 0,
+    dia: "",
+    slider: null,
+    el: {
+      card,
+      toggleBtn,
+      timerInfo,
+      timerText,
+      timerBarFill,
+      sliderWrap,
+      sliderLabelEl,
+      sliderInput
+    }
+  };
+  switchRegistry.set(swName, entry);
+  return entry;
+}
+
+function handleNamedSwitches(swMap) {
+  let diaChanged = false;
+
+  Object.entries(swMap).forEach(([swName, cfg]) => {
+    if (!cfg || typeof cfg !== "object") return;
+    const entry = ensureSwitchCard(swName);
+    if (!entry) return;
+
+    if (cfg.label !== undefined) {
+      entry.label = String(cfg.label);
+    }
+
+    if (cfg.val !== undefined) {
+      entry.val = Number(cfg.val) ? 1 : 0;
+      setButtonState(entry.el.toggleBtn, entry.val === 1);
+      entry.el.toggleBtn.textContent = `${entry.label}: ${entry.val ? "ein" : "aus"}`;
+    }
+
+    if (cfg.timer !== undefined || cfg.progress !== undefined) {
+      const remMin = Number(cfg.timer ?? 0);
+      const prog = Math.max(0, Math.min(100, Number(cfg.progress ?? 0)));
+      if (remMin > 0 && entry.val === 1) {
+        entry.el.timerText.textContent = `Timer: ${formatMinutes(remMin)}`;
+        entry.el.timerBarFill.style.width = `${prog}%`;
+        entry.el.timerInfo.classList.remove("hidden");
+      } else {
+        entry.el.timerInfo.classList.add("hidden");
+      }
+    }
+
+    if (cfg.slider && typeof cfg.slider === "object") {
+      entry.slider = {
+        name: cfg.slider.name ?? entry.slider?.name ?? "",
+        label: cfg.slider.label ?? entry.slider?.label ?? "",
+        min: cfg.slider.min ?? entry.slider?.min ?? 0,
+        max: cfg.slider.max ?? entry.slider?.max ?? 100,
+        val: cfg.slider.val ?? entry.slider?.val ?? 0
+      };
+      entry.el.sliderWrap.classList.remove("hidden");
+      entry.el.sliderInput.min = String(entry.slider.min);
+      entry.el.sliderInput.max = String(entry.slider.max);
+      entry.el.sliderInput.value = String(entry.slider.val);
+      entry.el.sliderLabelEl.textContent = entry.slider.label
+        ? `${entry.slider.label}: ${entry.slider.val}`
+        : String(entry.slider.val);
+    }
+
+    if (typeof cfg.dia === "string") {
+      entry.dia = cfg.dia;
+      diaChanged = true;
+    }
+  });
+
+  if (diaChanged) {
+    draw_sw_diagramm();
+  }
+}
+
+function ensureSensorRow(sensorName) {
+  const container = document.getElementById("sensors_container");
+  if (!container) return null;
+
+  let entry = sensorRegistry.get(sensorName);
+  if (entry) return entry;
+
+  const row = document.createElement("div");
+  row.className = "sensor_row";
+  row.dataset.sensorName = sensorName;
+
+  const labelEl = document.createElement("span");
+  labelEl.className = "sensor_label";
+
+  const valueEl = document.createElement("span");
+  valueEl.className = "sensor_value";
+
+  row.append(labelEl, valueEl);
+  container.appendChild(row);
+
+  entry = {
+    name: sensorName,
+    label: sensorName,
+    unit: "",
+    el: { row, labelEl, valueEl }
+  };
+  sensorRegistry.set(sensorName, entry);
+  return entry;
+}
+
+function handleNamedSensors(sensorMap) {
+  Object.entries(sensorMap).forEach(([sensorName, cfg]) => {
+    if (!cfg || typeof cfg !== "object") return;
+    const entry = ensureSensorRow(sensorName);
+    if (!entry) return;
+
+    if (cfg.label !== undefined) {
+      entry.label = String(cfg.label);
+      entry.el.labelEl.textContent = entry.label;
+    }
+    if (cfg.unit !== undefined) {
+      entry.unit = String(cfg.unit);
+    }
+    if (cfg.val !== undefined) {
+      entry.el.valueEl.textContent = entry.unit
+        ? `${cfg.val} ${entry.unit}`
+        : String(cfg.val);
+    }
+  });
+}
 function prozessJS(key, val) {
   const $ = (id) => document.getElementById(id);
   const setHtml = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
   const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
   const setChecked = (id, state) => { const el = $(id); if (el) el.checked = state; };
   const setCss = (id, prop, v) => { const el = $(id); if (el) el.style[prop] = v; };
-
-  const updateSwitch = (num, v) => {
-    const active = v > 0.5;
-    setButtonState($(`sw${num}_but`), active);
-    if (!active) hide(`sw${num}_prg_box`);
-  };
-
-  const updateSwitchProgress = (num, v) => {
-    if (parseInt(v) > 0) {
-      show(`sw${num}_prg_box`);
-      setCss(`sw${num}_prg_bar`, "width", `${v}%`);
-    } else {
-      hide(`sw${num}_prg_box`);
-    }
-  };
-
-  const initSlider = (num, nameVar) => {
-    show(`slider${num}div`);
-    const slider = $(`slider${num}`);
-    if (slider) {
-      slider.onchange = function () {
-        do_cmd(nameVar, this.value);
-      };
-    }
-  };
 
   const updateAudioMsg = (num, v, fontSize = null) => {
     if (v === "") {
@@ -139,6 +346,7 @@ function prozessJS(key, val) {
       if (fontSize) setCss(`audiomsg${num}`, "fontSize", fontSize);
     }
   };
+
   switch (key) {
     case "titel1":
       setHtml("titel1", val);
@@ -153,73 +361,18 @@ function prozessJS(key, val) {
     case "out3": setHtml("out3", val); show("out3div"); break;
     case "out4": setHtml("out4", val); show("out4div"); break;
 
-    case "sw1": updateSwitch(1, val); break;
-    case "sw1_format": setCss("sw1_div", "width", "100%"); show("sw1_div"); break;
-    case "sw1_label": sw1_label = val; setHtml("sw1_lab", sw1_label); break;
-    case "sw1_dia": sw1_diadata = val; draw_sw_diagramm(); break;
-    case "sw1_progress": updateSwitchProgress(1, val); break;
-    case "sw1_timer": if (parseInt(val) > 0) setHtml("sw1_prg_txt", `${val} h`); break;
-
-    case "sw2": updateSwitch(2, val); break;
-    case "sw2_format":
-      setCss("sw1_div", "width", "48%");
-      setCss("sw2_div", "width", "48%");
-      show("sw2_div");
+    case "dia_set": {
+      const h = Math.max(40, Number.parseInt(val, 10) || 0);
+      if (h > 0) {
+        const c = $("myCanvas");
+        if (c) {
+          c.dataset.baseHeight = String(h);
+          c.setAttribute("height", String(h));
+        }
+        draw_sw_diagramm();
+      }
       break;
-    case "sw2_label": sw2_label = val; setHtml("sw2_lab", sw2_label); break;
-    case "sw2_dia": sw2_diadata = val; draw_sw_diagramm(); break;
-    case "sw2_progress": updateSwitchProgress(2, val); break;
-    case "sw2_timer": if (parseInt(val) > 0) setHtml("sw2_prg_txt", `${val} h`); break;
-
-    case "sw3": updateSwitch(3, val); break;
-    case "sw3_format":
-      ["sw1_div", "sw2_div", "sw3_div"].forEach((id) => setCss(id, "width", "31%"));
-      show("sw3_div");
-      break;
-    case "sw3_label": sw3_label = val; setHtml("sw3_lab", sw3_label); break;
-    case "sw3_dia": sw3_diadata = val; draw_sw_diagramm(); break;
-    case "sw3_progress": updateSwitchProgress(3, val); break;
-    case "sw3_timer": if (parseInt(val) > 0) setHtml("sw3_prg_txt", `${val} h`); break;
-
-    case "sw4": updateSwitch(4, val); break;
-    case "sw4_format":
-      ["sw1_div", "sw2_div", "sw3_div", "sw4_div"].forEach((id) => setCss(id, "width", "23%"));
-      show("sw4_div");
-      break;
-    case "sw4_label": sw4_label = val; setHtml("sw4_lab", sw4_label); break;
-    case "sw4_dia": sw4_diadata = val; draw_sw_diagramm(); break;
-    case "sw4_progress": updateSwitchProgress(4, val); break;
-    case "sw4_timer": if (parseInt(val) > 0) setHtml("sw4_prg_txt", `${val} h`); break;
-
-    case "slider1": initSlider(1, slider1name); break;
-    case "slider1name": slider1name = val; break;
-    case "slider1label": slider1label = val; setHtml("slider1label", val); break;
-    case "slider1max": $("slider1")?.setAttribute("max", val); break;
-    case "slider1val":
-      slider1val = val;
-      setVal("slider1", val);
-      setHtml("slider1label", `${slider1label}: ${slider1val}`);
-      break;
-
-    case "slider2": initSlider(2, slider2name); break;
-    case "slider2name": slider2name = val; break;
-    case "slider2label": slider2label = val; setHtml("slider2label", val); break;
-    case "slider2max": $("slider2")?.setAttribute("max", val); break;
-    case "slider2val":
-      slider2val = val;
-      setVal("slider2", val);
-      setHtml("slider2label", `${slider2label}: ${slider2val}`);
-      break;
-
-    case "slider3": initSlider(3, slider3name); break;
-    case "slider3name": slider3name = val; break;
-    case "slider3label": slider3label = val; setHtml("slider3label", val); break;
-    case "slider3max": $("slider3")?.setAttribute("max", val); break;
-    case "slider3val":
-      slider3val = val;
-      setVal("slider3", val);
-      setHtml("slider3label", `${slider3label}: ${slider3val}`);
-      break;
+    }
 
     case "matrix_x": ledmatrix_x = val; break;
     case "matrix_y": ledmatrix_y = val; break;
@@ -261,14 +414,14 @@ function prozessJS(key, val) {
         audio_apps++;
         if (audio_apps > 1) show("audio_sel");
       }
-    break;
+      break;
     case "audio_radio_sw": {
       const active = val > 0.5;
       hide("audio_settings");
       setButtonState($("audio_radio_but"), active);
       active ? show("audio_radio_settings") : hide("audio_radio_settings");
+      break;
     }
-    break;
     case "audio_media_show":
       if (val > 0.5) {
         show("audio_media_txt");
@@ -284,8 +437,8 @@ function prozessJS(key, val) {
       setButtonState($("audio_media_but"), active);
       active ? show("audio_media_settings") : hide("audio_media_settings");
       setHtml("audio_media_alben", " ");
+      break;
     }
-    break;
     case "audio_media_add_album": {
       const AlbumData = val.split("#");
       const fontSize = AlbumData[3].length > 40 ? "14px" : "16px";
@@ -350,7 +503,7 @@ function prozessJS(key, val) {
         setButtonState($("audio_speak_but"), true);
         show("audio_speak_settings");
       }
-    break;
+      break;
     case "audio_vol": setVal("audio_vol", val); break;
     case "audio_tre": setVal("audio_tre", val); break;
     case "audio_bas": setVal("audio_bas", val); break;
@@ -372,7 +525,6 @@ function prozessJS(key, val) {
     }
     case "audio_radio_stn_name": setVal("audio_radio_stn_name", val); break;
     case "audio_radio_stn_url": setVal("audio_radio_stn_url", val); break;
-
     case "log":
       logs.push(val);
       if (tab_active === 2) setHtml("console", logs.join("\r\n"));
@@ -434,7 +586,6 @@ function prozessJS(key, val) {
     case "log_system": log_system_old = val == 1; setChecked("log_system", val == 1); break;
     case "log_critical": log_critical_old = val == 1; setChecked("log_critical", val == 1); break;
 
-    // Ab hier für Sysinfo
     case "wifi_network": {
       const text = String(val ?? "").replace(/<[^>]*>/g, "").trim();
       if (text === "Scan not finished") {
@@ -468,6 +619,7 @@ function prozessJS(key, val) {
       });
       break;
     }
+
     case "Platform":
     case "Cores":
     case "Hostname":
@@ -584,72 +736,224 @@ function prozessJS(key, val) {
     default: break;
   }
 }
+function clearDiaTooltip() {
+  clearTimeout(diaTooltipTimer);
+  diaTooltipTimer = null;
+  if (diaTooltipState && diaTooltipState.active) {
+    diaTooltipState.active = null;
+    draw_sw_diagramm();
+  }
+}
+
+function bindDiaTooltip(canvas) {
+  if (canvas.dataset.tooltipBound === "1") return;
+  canvas.dataset.tooltipBound = "1";
+
+  const showAt = (clientX, clientY) => {
+    if (!diaTooltipState) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const { x_off, graphH, graphs, anchorMs } = diaTooltipState;
+
+    if (x < x_off || x >= x_off + 192 || y < 0 || y >= graphs.length * graphH) {
+      clearDiaTooltip();
+      return;
+    }
+
+    const col = Math.max(0, Math.min(191, Math.floor(x - x_off)));
+    const slotIdx = 191 - col;
+    const rowIdx = Math.max(0, Math.min(graphs.length - 1, Math.floor(y / graphH)));
+    const slotMs = anchorMs - slotIdx * 7.5 * 60 * 1000;
+    const slotDate = new Date(slotMs);
+    const hh = String(slotDate.getHours()).padStart(2, "0");
+    const mm = String(slotDate.getMinutes()).padStart(2, "0");
+    const isOn = graphs[rowIdx].data.charAt(slotIdx) === "1";
+
+    diaTooltipState.active = {
+      x: x_off + col,
+      label: `${hh}:${mm} · ${isOn ? "EIN" : "AUS"}`
+    };
+    draw_sw_diagramm();
+
+    clearTimeout(diaTooltipTimer);
+    diaTooltipTimer = window.setTimeout(clearDiaTooltip, 4000);
+  };
+
+  canvas.addEventListener("pointerdown", (e) => {
+    showAt(e.clientX, e.clientY);
+  });
+}
 
 function draw_sw_diagramm() {
   const c = document.getElementById("myCanvas");
   if (!c) return;
   show("myCanvas");
-  const ctx = c.getContext("2d");
-  const c_w = c.width, c_h = c.height;
-  const x_off = c_w - 192, y_off = 20;
+  bindDiaTooltip(c);
 
-  const graphs = [
-    { data: sw1_diadata, label: sw1_label, color: "red" },
-    { data: sw2_diadata, label: sw2_label, color: "green" },
-    { data: sw3_diadata, label: sw3_label, color: "blue" },
-    { data: sw4_diadata, label: sw4_label, color: "#444444" }
-  ].filter((g) => g.data.length > 0);
-
-  const num_graph = graphs.length;
-  ctx.fillStyle = "#c6c6c6";
-  ctx.fillRect(0, 0, c_w, c_h);
-
-  if (num_graph > 0) {
-    const graph_hight = parseInt((c_h - 20) / num_graph);
-    ctx.beginPath();
-    ctx.font = "10px Arial";
-    ctx.strokeStyle = "black";
-    ctx.strokeText("Zeit -->", x_off - 60, c_h - y_off + 15);
-
-    ["jetzt", "-6 h", "-12 h", "-18 h", ""].forEach((text, idx) => {
-      const x = x_off + idx * 48;
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, c_h - y_off + 5);
-      if (text) ctx.strokeText(text, x + 2, c_h - y_off + 15);
-    });
-
-    for (let i = 1; i < num_graph; i++) {
-      ctx.moveTo(x_off, i * graph_hight);
-      ctx.lineTo(c_w, i * graph_hight);
-    }
-    ctx.moveTo(0, num_graph * graph_hight);
-    ctx.lineTo(c_w, num_graph * graph_hight);
-    ctx.stroke();
-
-    ctx.font = "lighter 12px serif";
-    graphs.forEach((g, idx) => {
-      const act_graph = idx + 1;
-      ctx.beginPath();
-      ctx.strokeStyle = g.color;
-      ctx.fillStyle = g.color;
-      ctx.strokeText(g.label, 10, act_graph * graph_hight - 4);
-      for (let i = 0; i < g.data.length; i++) {
-        if (g.data.charAt(i) === "1") {
-          ctx.fillRect(x_off + i, (act_graph - 1) * graph_hight, 1, graph_hight);
-        }
+  const isLight = document.body.classList.contains("light-mode");
+  const palette = isLight
+    ? {
+        bg: "#e2e8f0",
+        grid: "#475569",
+        text: "#0f172a",
+        noData: "#dc2626",
+        tipBg: "#0f172a",
+        tipText: "#f8fafc",
+        series: ["#dc2626", "#16a34a", "#2563eb", "#334155"]
       }
-      ctx.stroke();
-    });
-  } else {
+    : {
+        bg: "#1e293b",
+        grid: "#475569",
+        text: "#e2e8f0",
+        noData: "#f87171",
+        tipBg: "#f8fafc",
+        tipText: "#0f172a",
+        series: ["#f87171", "#4ade80", "#60a5fa", "#cbd5e1"]
+      };
+
+  const baseW = Number(c.dataset.baseWidth || c.getAttribute("width") || c.width || 320);
+  const baseH = Number(c.dataset.baseHeight || c.getAttribute("height") || c.height || 120);
+  c.dataset.baseWidth = String(baseW);
+  c.dataset.baseHeight = String(baseH);
+
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  if (c.width !== Math.round(baseW * dpr) || c.height !== Math.round(baseH * dpr)) {
+    c.width = Math.round(baseW * dpr);
+    c.height = Math.round(baseH * dpr);
+    c.style.width = `${baseW}px`;
+    c.style.height = `${baseH}px`;
+  }
+
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.textBaseline = "middle";
+
+  const x_off = baseW - 192;
+  const y_off = 22;
+  const plotH = baseH - y_off;
+
+  const graphs = Array.from(switchRegistry.values())
+    .filter((entry) => entry.dia && entry.dia.length > 0)
+    .map((entry, idx) => ({
+      data: entry.dia,
+      label: entry.label,
+      color: palette.series[idx % palette.series.length]
+    }));
+
+  ctx.fillStyle = palette.bg;
+  ctx.fillRect(0, 0, baseW, baseH);
+
+  if (graphs.length === 0) {
+    clearTimeout(diaTooltipTimer);
+    diaTooltipTimer = null;
+    diaTooltipState = null;
+    ctx.font = "bold 28px system-ui, sans-serif";
+    ctx.fillStyle = palette.noData;
+    ctx.textAlign = "center";
+    ctx.fillText("No DATA", baseW / 2, baseH / 2);
+    ctx.textAlign = "left";
+    return;
+  }
+
+  const slotMinutes = [0, 8, 15, 23, 30, 38, 45, 53];
+  const now = new Date();
+  let lastSlotMin = 0;
+  for (const m of slotMinutes) {
+    if (now.getMinutes() >= m) lastSlotMin = m;
+  }
+  const anchor = new Date(now.getTime());
+  anchor.setMinutes(lastSlotMin, 0, 0);
+
+  const formatHHMM = (dateObj) =>
+    `${String(dateObj.getHours()).padStart(2, "0")}:${String(dateObj.getMinutes()).padStart(2, "0")}`;
+
+  const graphH = Math.floor(plotH / graphs.length);
+  const prevActive = diaTooltipState?.active || null;
+  diaTooltipState = {
+    x_off,
+    plotH,
+    graphH,
+    graphs,
+    anchorMs: anchor.getTime(),
+    active: prevActive
+  };
+
+  ctx.strokeStyle = palette.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let idx = 0; idx <= 4; idx++) {
+    const x = Math.min(baseW - 0.5, x_off + idx * 48 + 0.5);
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, plotH + 4);
+  }
+  for (let i = 1; i <= graphs.length; i++) {
+    const y = i * graphH + 0.5;
+    ctx.moveTo(i === graphs.length ? 0 : x_off, y);
+    ctx.lineTo(baseW, y);
+  }
+  ctx.stroke();
+
+  ctx.font = "11px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = palette.text;
+  ctx.textAlign = "left";
+  ctx.fillText("Zeit →", 8, plotH + 12);
+
+  for (let idx = 0; idx <= 4; idx++) {
+    const hoursAgo = (4 - idx) * 6;
+    const tickTime = new Date(anchor.getTime() - hoursAgo * 3600 * 1000);
+    const x = x_off + idx * 48;
+    if (idx === 0) {
+      ctx.textAlign = "left";
+      ctx.fillText(formatHHMM(tickTime), x + 2, plotH + 12);
+    } else if (idx === 4) {
+      ctx.textAlign = "right";
+      ctx.fillText("jetzt", baseW - 2, plotH + 12);
+    } else {
+      ctx.textAlign = "center";
+      ctx.fillText(formatHHMM(tickTime), x, plotH + 12);
+    }
+  }
+  ctx.textAlign = "left";
+
+  ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+  graphs.forEach((g, idx) => {
+    const yTop = idx * graphH;
+    ctx.fillStyle = g.color;
+    ctx.fillText(g.label || "", 8, yTop + graphH / 2);
+
+    const len = Math.min(g.data.length, 192);
+    for (let i = 0; i < len; i++) {
+      if (g.data.charAt(i) === "1") {
+        const x = x_off + (191 - i);
+        ctx.fillRect(x, yTop + 1, 1, Math.max(1, graphH - 1));
+      }
+    }
+  });
+
+  if (diaTooltipState.active) {
+    const { x, label } = diaTooltipState.active;
+    ctx.strokeStyle = palette.text;
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.font = "50px Arial";
-    ctx.strokeStyle = "red";
-    ctx.fillStyle = "red";
-    ctx.fillText("No DATA", 70, c_h / 2 + 15);
+    ctx.moveTo(x + 0.5, 0);
+    ctx.lineTo(x + 0.5, graphs.length * graphH);
     ctx.stroke();
+
+    ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+    const padX = 6;
+    const boxW = ctx.measureText(label).width + padX * 2;
+    const boxH = 18;
+    const boxX = Math.max(x_off, Math.min(baseW - boxW - 2, x - boxW / 2));
+    const boxY = 3;
+
+    ctx.fillStyle = palette.tipBg;
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.fillStyle = palette.tipText;
+    ctx.textAlign = "left";
+    ctx.fillText(label, boxX + padX, boxY + boxH / 2);
   }
 }
-
 function hide_all() {
   [
     "page_main", "page_console", "page_settings", "page_sysinfo", "page_logfile",
@@ -869,12 +1173,15 @@ function audio_radio_stn_update() {
 document.addEventListener("DOMContentLoaded", () => {
   const $ = (id) => document.getElementById(id);
 
-  // Dark / Light Mode Umschalter
   const themeBtn = $("theme_toggle");
   const applyTheme = (mode) => {
     const isLight = mode === "light";
     document.body.classList.toggle("light-mode", isLight);
     if (themeBtn) themeBtn.textContent = isLight ? "🌙 Dunkel" : "☀️ Hell";
+    const canvas = $("myCanvas");
+    if (canvas && !canvas.classList.contains("hidden") && canvas.style.display !== "none") {
+      draw_sw_diagramm();
+    }
   };
 
   applyTheme(localStorage.getItem("espnode_theme") || "dark");
@@ -885,7 +1192,6 @@ document.addEventListener("DOMContentLoaded", () => {
     applyTheme(next);
   });
 
-  // Konsolen-Tabs
   $("console_tab1")?.addEventListener("click", () => {
     show_tab1();
     const con = $("console");
@@ -905,7 +1211,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (con) con.innerHTML = stats.join("\r\n");
   });
 
-  // Befehl per Enter-Taste in der Konsole absenden
   $("console_cmd")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -923,7 +1228,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Audio-Modus Buttons
   $("audio_radio_but")?.addEventListener("click", () => {
     const active = $("audio_radio_but")?.innerHTML === "ein";
     do_cmd("audio_radio_sw", active ? "0" : "1");
@@ -939,12 +1243,10 @@ document.addEventListener("DOMContentLoaded", () => {
     do_cmd("audio_speak_sw", active ? "0" : "1");
   });
 
-  // Senderliste auswählen
   $("audio_radio_sel")?.addEventListener("change", (e) => {
     do_cmd("audio_radio_sel_stn", e.target.value);
   });
 
-  // Unterbereiche in den Einstellungen ein-/ausblenden
   $("rf24gw")?.addEventListener("change", (e) => {
     if (e.target.checked) {
       show("rf24gw_div");
@@ -965,6 +1267,5 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Startansicht aktivieren
   switch_main();
 });

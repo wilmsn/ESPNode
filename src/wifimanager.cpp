@@ -1,4 +1,5 @@
 #include "common.h"
+#include "json_cmd_decoder.h"
 
 // Konfiguration
 static const char* apSSID = "ESPNode";
@@ -28,10 +29,12 @@ DNSServer dnsServer;
 String wifi_ssid;
 String wifi_pass;
 
+bool timeSyncedFlag = false;
 bool wifiStarted = false;
 bool isAPMode = false;
 bool webServerStarted = false;
 bool ntpSynced = false;
+volatile bool wifiScanRequested = false;
 
 unsigned long wifiLastReconnectTry = 0;
 const unsigned long wifiReconnectInterval = 30000UL;   // 30 Sekunden
@@ -44,80 +47,7 @@ unsigned long resetPressStart = 0;
 const unsigned long resetHold4wifiReset = 5000UL;      // 5 Sekunden
 const unsigned long resetHold4factoryReset = 10000UL;  // 10 Sekunden
 unsigned long resetHold4seconds = 0;
-bool timeSyncedFlag = false;
 
-/*
-bool wifiStarted = false;
-bool isAPMode = false;
-bool webServerStarted = false;
-bool timeSyncedFlag = false;
-unsigned long wifiLastCheckTime = 0;
-unsigned long wifiLastReconnectTry = 0;
-const unsigned long wifiReconnectInterval = 5;  //5 Sekunden
-unsigned long ntpLastCheckTime = 0;
-const unsigned long ntpCheckInterval = 3600;    // 1 Stunde
-bool ntpSynced = false;
-unsigned long wsLastCleanUpTime = 0;
-const unsigned long wsCleanUpInterval = 60; // 1 Minute
-
-unsigned long resetPressStart = 0;
-const unsigned long resetHold4factoryReset = 10;  
-const unsigned long resetHold4wifiReset = 3;
-unsigned short resetHold4seconds = 0;
-bool resetHold4state = false;
-
-void checkResetButton(time_t now) {
-  if (digitalRead(resetButtonPin) == LOW) {
-    Serial.println("Reset-Button gedrückt");
-    if (resetPressStart == 0) {
-      resetPressStart = now;
-    }
-    if (now - resetPressStart >= resetHold4wifiReset) {
-      if (resetHold4seconds != (now - resetPressStart)) {
-        resetHold4seconds = (now - resetPressStart);
-        Serial.print("Reset-Button gedrückt seit: ");
-        Serial.print(resetHold4seconds);
-        Serial.println(" Sekunden");
-        if (resetHold4seconds >= resetHold4factoryReset) {
-          Serial.println("Factory Reset wird durchgeführt...");
-          digitalWrite(LED_BUILTIN, HIGH);
-        } else if (resetHold4seconds >= resetHold4wifiReset) {
-          Serial.println("WLAN-Daten werden gelöscht...");
-          if (resetHold4seconds % 2 == 0) {
-            digitalWrite(LED_BUILTIN, HIGH);
-          } else {
-            digitalWrite(LED_BUILTIN, LOW);
-          }
-        }
-      }
-    }
-  } else {
-// Im else-Zweig (Button losgelassen):
-    unsigned long held = (resetPressStart != 0) ? (now - resetPressStart) : 0;
-    if (held >= resetHold4factoryReset) {
-#ifdef DEBUG_SERIAL      
-      Serial.println("Reset-Button lang gedrückt: Factory Reset ...");
-#endif
-      preferences.begin("settings", false);
-      preferences.clear();
-      preferences.end();
-      rebootflag = true;
-    } else if (held >= resetHold4wifiReset) {
-#ifdef DEBUG_SERIAL
-      Serial.println("Reset-Button kurz gedrückt: lösche WLAN-Daten und starte neu...");
-#endif
-      preferences.begin("settings", false);
-      preferences.remove("wifi_ssid");
-      preferences.remove("wifi_pass");
-      preferences.end();
-      WiFi.disconnect(false, true);
-      rebootflag = true;
-    }
-    resetPressStart = 0;
-    resetHold4seconds = 0;
-  }
-}
-*/
 void checkResetButton(unsigned long nowMs) {
   if (digitalRead(resetButtonPin) == LOW) {
     if (resetPressStart == 0) {
@@ -329,99 +259,6 @@ bool getNTPTime() {
     return true;
   }
 }
-/*
-void prozess_wifishow() {
-  String myjson;
-#if defined(DEBUG_SERIAL_WEB)
-  Serial.print("Generiere wifishow ... ");
-#endif
-  int numberOfNetworks = WiFi.scanComplete();
-  if (numberOfNetworks < 0) {
-    switch (numberOfNetworks) {
-      case -1:
-        myjson = String("{\"wifi_network\": \"Scan not finished\"}");
-        sendWsMessage(myjson);
-     break;
-      case -2:
-        myjson = String("{\"wifi_network\": \"Scan not started\"}");
-        sendWsMessage(myjson);
-      break;
-    }
-  } else {
-    myjson = String("{\"wifi_network\":\"") + String(numberOfNetworks) + String(" Networks:<br>\"}");
-    sendWsMessage(myjson);
-    for (int i = 0; i < numberOfNetworks; i++) {
-      myjson = String("{\"wifi_network\":\"") + WiFi.SSID(i) + String(" ") + WiFi.BSSIDstr(i) + String(", Ch:") + String(WiFi.channel(i)) +
-               String(" (") + String(WiFi.RSSI(i)) + String(" dBm ");
-#ifdef ESP32
-      switch (WiFi.encryptionType(i)) {
-      case  WIFI_AUTH_OPEN:
-          myjson += String("open");
-        break;
-      case WIFI_AUTH_WEP:
-          myjson += String("WEP");
-        break;
-      case WIFI_AUTH_WPA_PSK:
-          myjson += String("WPA PSK");
-        break;
-      case WIFI_AUTH_WPA2_PSK:
-          myjson += String("WPA2 PSK");
-        break;
-      case WIFI_AUTH_WPA_WPA2_PSK:
-          myjson += String("WPA WPA2 PSK");
-        break;
-      case WIFI_AUTH_WPA2_ENTERPRISE:
-          myjson += String("WPA2 Enterprise");
-        break;
-      case WIFI_AUTH_WPA3_PSK:
-          myjson += String("WPA3 PSK");
-        break;
-      case WIFI_AUTH_WPA2_WPA3_PSK:
-          myjson += String("WPA2 WPA3 PSK");
-        break;
-      case WIFI_AUTH_WAPI_PSK:
-          myjson += String("WAPI PSK");
-        break;
-      case WIFI_AUTH_MAX:
-          myjson += String("MAX");
-        break;
-      }
-#else
-      switch (WiFi.encryptionType(i)) {
-      case ENC_TYPE_WEP:
-          myjson += String("WEP");
-        break;
-      case ENC_TYPE_TKIP:
-          myjson += String("TKIP");
-        break;
-      case ENC_TYPE_CCMP:
-          myjson += String("CCMP");
-        break;
-      case ENC_TYPE_AUTO:
-          myjson += String("Auto");
-        break;
-      case ENC_TYPE_NONE:
-          myjson += String("None");
-        break;
-      default:
-          myjson += String("unknown");
-        break;
-      }
-#endif
-      myjson += String(")\"}");
-      sendWsMessage(myjson);
-      Serial.println(myjson);
-    }
-//#endif
-    WiFi.scanDelete();
-  }
-#if defined(DEBUG_SERIAL_WEB)
-  Serial.println(" ok");
-#endif
-}
-*/
-
-volatile bool wifiScanRequested = false;
 
 void prozess_wifiscan() {
 #if defined(DEBUG_SERIAL_WEB)
@@ -722,23 +559,15 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
   String mycmd = (char *)data;
   mycmd.trim();
 
-  if (mycmd.startsWith("{") || mycmd.startsWith("\"")) {
-    int idx = mycmd.startsWith("{") ? 1 : 0;
-    int n = mycmd.length();
-    while (idx < n) {
-      while (idx < n && (mycmd[idx] == ' ' || mycmd[idx] == '\t' || mycmd[idx] == '\r' || mycmd[idx] == '\n' || mycmd[idx] == ',')) idx++;
-      if (idx >= n || mycmd[idx] == '}') break;
-
-      String cmd = readJsonToken(mycmd, idx);
-      while (idx < n && (mycmd[idx] == ' ' || mycmd[idx] == '\t' || mycmd[idx] == '\r' || mycmd[idx] == '\n')) idx++;
-      if (idx >= n || mycmd[idx] != ':') break;
-      idx++;
-
-      String value = readJsonToken(mycmd, idx);
-      if (cmd.length() > 0) {
-        dispatchWsCmd(cmd, value);
-      }
-    }
+  if (mycmd.startsWith("{")) {
+    espnode_json::decodeJsonCommands(
+        mycmd.c_str(),
+        mycmd.length(),
+        [](const char *cmd, const char *val) {
+          if (cmd && cmd[0] != '\0') {
+            dispatchWsCmd(String(cmd), String(val ? val : ""));
+          }
+        });
     return;
   }
 

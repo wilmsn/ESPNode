@@ -21,11 +21,10 @@ public:
     /**
      * @brief Legt die Startkonfiguration des Sensors fest.
      * Die übergebenen Variabelen werden in die entsprechenden Objektvariabelen gespeichert.
-     * @param _html_place wird in html_place gespeichert.
-     * @param _html_label wird in label gespeichert
      * @param _keyword wird in keyword gespeichert
+     * @param _html_label wird in label gespeichert
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword);
+    void begin(const char* _keyword, const char* _html_label);
 
     /**
      * @brief Eine Funktion die im Hauptprogramm im loop regelmäßig aufgerufen wird.
@@ -93,23 +92,16 @@ public:
     bool html_update_set = false;
 
     /**
-     * @brief Initialisierung einer Webseite
-     * Wenn sich ein Browser verbindet und die Webseite des Nodes aufruft, wird diese Funtion durch das 
-     * Hauptprogramm aufgerufen. Die Funktion stellt ein Teil-JSON mit allen Initialisierungsdaten in "html_json" 
-     * bereit. Dieses sendet das Hauptprogramm mittels Message als Websocket an den Browser.
+     * @brief Daten für die Unterseite "Systeminfo"
+     * Wenn der Schalter "Systeminfo" aktiv ist füllt diese Funtion die Seite mit Inhalt.
      */
     void html_info(String& _html_info);
 
     /**
-     * @brief In der abgeleiteten Klasse wird hier auf "true" gesetzt wenn dieses Modul Daten für die Seite "Systeminfo" 
-     * bereitstellt.
+     * @brief In der abgeleiteten Klasse wird hier auf "true" gesetzt wenn dieses Modul Daten für die Seite
+     * "Systeminfo" bereitstellt.
      */
     bool html_info_set = false;
-    
-    /**
-     * @brief Der Einbauort für diesen Sensor/Actor, dient auch als Schlüsselwort wenn die Änderung durch die Webseite verursacht wird.
-     */
-    String  html_place;
     
     /**
      * @brief Eine Beschriftung für die Webseite. Wird sie gesetzt, wird sie auch als Schlüsselwort genutzt.
@@ -152,6 +144,10 @@ public:
      */
     bool mqtt_stat_set = false;
 
+    /**
+     * @brief Fügt ein Komma an den übergebenen String an, wenn dieser String nicht leer ist.
+     * @param _string Der String an den ggf. ein Komma angefügt wird.
+     */
     void append_comma(String& _string);
 
 };

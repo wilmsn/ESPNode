@@ -35,37 +35,34 @@ public:
 
     /**
      * @brief Die Initialisierung des Schalters als logischer Schalter ohne HW-Pin
-     * @param _html_place Der Einbauort in der Webseite
-     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _keyword Das Schlüsselword auf das dieser Schalter reagiert
+     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _start_value Die initiale Schaltposition des Schalters
      * @param _on_value Der Zustand des HW-Pis wenn der Schalter eingeschaltet ist.
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword,
+    void begin(const char* _keyword, const char* _html_label,
                bool _start_value, bool _on_value, bool _is_state, bool _show_diagramm = false);
 
     /**
      * @brief Die Initialisierung des Schalters für einen HW-Pin
-     * @param _html_place Der Einbauort in der Webseite
-     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _keyword Das Schlüsselword auf das dieser Schalter reagiert
+     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _start_value Die initiale Schaltposition des Schalters
      * @param _on_value Der Zustand des HW-Pis wenn der Schalter eingeschaltet ist.
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
      * @param _hw_pin Der Hardware Pin
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword,
+    void begin(const char* _keyword, const char* _html_label,
                bool _start_value, bool _on_value, bool _is_state, 
                uint8_t _hw_pin, bool _show_diagramm = false);
 
     /**
      * @brief Die Initialisierung des Schalters für zwei HW-Pins
-     * @param _html_place Der Einbauort in der Webseite
-     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _keyword Das Schlüsselword auf das dieser Schalter reagiert
+     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _start_value Die initiale Schaltposition des Schalters
      * @param _on_value Der Zustand des HW-Pis wenn der Schalter eingeschaltet ist.
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
@@ -73,15 +70,14 @@ public:
      * @param _hw_pin2 Der zweite Hardware Pin
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword,
+    void begin(const char* _keyword, const char* _html_label,
                bool _start_value, bool _on_value, bool _is_state, 
                uint8_t _hw_pin1, uint8_t _hw_pin2, bool _show_diagramm = false);
 
     /**
      * @brief Die Initialisierung des Schalters für zwei HW-Pins
-     * @param _html_place Der Einbauort in der Webseite
-     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _keyword Das Schlüsselword auf das dieser Schalter reagiert
+     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _start_value Die initiale Schaltposition des Schalters
      * @param _on_value Der Zustand des HW-Pis wenn der Schalter eingeschaltet ist.
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
@@ -90,16 +86,15 @@ public:
      * @param _taster_ruhezustand Der Ruhestandard des Tasters (true = HIGH; false = LOW)
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword,
+    void begin(const char* _keyword, const char* _html_label,
                bool _start_value, bool _on_value, bool _is_state,
                uint8_t _hw_pin_relais,  bool _taster_ruhezustand,
                uint8_t _hw_pin2_taster, bool _show_diagramm = false);
 
     /**
      * @brief Die Initialisierung des Schalters mit Regler ohne HW-Pin
-     * @param _html_place Der Einbauort in der Webseite
-     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _keyword Das Schlüsselword auf das dieser Schalter reagiert
+     * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _start_value Die initiale Schaltposition des Schalters
      * @param _on_value Der Zustand des HW-Pis wenn der Schalter eingeschaltet ist.
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
@@ -110,16 +105,15 @@ public:
      * @param _slider_keyword Das Schlüsselword auf das dieser Schalter reagiert
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword,
-               bool _start_value, bool _on_value, bool _is_state, 
+    void begin(const char* _keyword, const char* _html_label,
+               bool _start_value, bool _on_value, bool _is_state,
                uint8_t _slider_val, uint8_t _slider_max_val, uint8_t _slider_no,
                const char* _slider_html_label, const char* _slider_keyword, bool _show_diagramm);
 
     /**
      * @brief Die Initialisierung des Schalters für einen HW-Pin und PWM Steuerung
-     * @param _html_place Der Einbauort in der Webseite
-     * @param _html_label Die Beschritung für diesen Schalter
      * @param _keyword Das Schlüsselword auf das dieser Schalter reagiert
+     * @param _html_label Die Beschritung für diesen Schalter
      * @param _hw_pin Der Hardware Pin
      * @param _start_value Die initiale Schaltposition des Schalters
      * @param _on_value Der Zustand des HW-Pis wenn der Schalter eingeschaltet ist.
@@ -131,8 +125,8 @@ public:
      * @param _slider_keyword Das Schlüsselword auf das dieser Schalter reagiert
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword,
-               bool _start_value, bool _on_value, bool _is_state, 
+    void begin(const char* _keyword, const char* _html_label,
+               bool _start_value, bool _on_value, bool _is_state,
                uint8_t _hw_pin, uint8_t _slider_val, uint8_t _slider_max_val, uint8_t _slider_no,
                const char* _slider_label, const char* _slider_keyword, bool _show_diagramm = false);
 
@@ -194,24 +188,6 @@ public:
      * @brief Sollte es in diesem Modul telemetrieähnliche Daten geben, werden diese hier als Teil-JSON eingetragen
      */
     void mqtt_info(String& _mqtt_info);
-
-    /**
-     * @brief Gibt die aktuellen Einstellungen des Sliders zurück 
-     * @return Der aktuelle Wert des Sliders
-     */
-    uint8_t get_slider_val();
-
-    /**
-     * @brief Gibt die aktuellen Einstellungen des Schalters zurück
-     * @return true = Schalter ein; false = Schalter aus
-     */
-    bool get_switch_val();
-
-    /**
-     * @brief Sets the switch
-     * @param val 0=off 1=on 2=toogle
-     */
-    void set_switch(uint8_t _val);
 
     /**
      * @brief Schaltet den Schalter auf einen neuen Zustand.
@@ -377,6 +353,11 @@ private:
      * @brief Ein String um einen Teil JSON mit mqtt_stat aufzubauen.
      */
     String mqtt_stat_str;
+
+    /**
+     * @brief Ein Speicher für die letzte Timerminute. Wird benötigt um den Timer nur einmal zu aktualisieren.
+     */
+    long last_timer_minute = -1;
 };
 
 #endif

@@ -13,7 +13,8 @@
 // Hier wird der zu erzeugende Node aktiviert
 // Achtung: Es darf nur ein Node ausgewählt werden!
 //#define NODEMINIMAL         // Test eines Updatenodes
-#define NODESIMPLE
+//#define NODESIMPLE
+#define NODESIMPLESLIDER
 //#define NODE18B20
 //#define NODEBOSCH
 //#define WITTYNODE

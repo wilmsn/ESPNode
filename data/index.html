@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-  <link rel="stylesheet" type="text/css" href="style.css?v=2.0.00.b">
+  <link rel="stylesheet" type="text/css" href="style.css?v=2.0.00.c">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <title id="titel"></title>
-  <script src="espnode.js?v=2.0.00.b" defer></script>
+  <script src="espnode.js?v=2.0.00.i" defer></script>
 </head>
 <body>
 <div class="wrapper" id="app_wrapper">
@@ -30,55 +30,9 @@
       <div id="out4div" class="msg_box hidden"><div id="out4" class="msg_div"></div></div>
     </section>
 
-    <section class="card sw_wrapper">
-      <div id="sw1_div" class="sw_div hidden">
-        <div id="sw1_lab" class="sw_label"></div>
-        <button id="sw1_but" class="sw_button" onclick='do_cmd("sw1","2");'>???</button>
-        <div id="sw1_prg_box" class="sw_prg_box">
-          <div id="sw1_prg_bar" class="sw_prg_bar"></div>
-          <span id="sw1_prg_txt" class="sw_prg_txt"></span>
-        </div>
-      </div>
-      <div id="sw2_div" class="sw_div hidden">
-        <div id="sw2_lab" class="sw_label"></div>
-        <button id="sw2_but" class="sw_button" onclick='do_cmd("sw2","2");'>???</button>
-        <div id="sw2_prg_box" class="sw_prg_box">
-          <div id="sw2_prg_bar" class="sw_prg_bar"></div>
-          <span id="sw2_prg_txt" class="sw_prg_txt"></span>
-        </div>
-      </div>
-      <div id="sw3_div" class="sw_div hidden">
-        <div id="sw3_lab" class="sw_label"></div>
-        <button id="sw3_but" class="sw_button" onclick='do_cmd("sw3","2");'>???</button>
-        <div id="sw3_prg_box" class="sw_prg_box">
-          <div id="sw3_prg_bar" class="sw_prg_bar"></div>
-          <span id="sw3_prg_txt" class="sw_prg_txt"></span>
-        </div>
-      </div>
-      <div id="sw4_div" class="sw_div hidden">
-        <div id="sw4_lab" class="sw_label"></div>
-        <button id="sw4_but" class="sw_button" onclick='do_cmd("sw4","2");'>???</button>
-        <div id="sw4_prg_box" class="sw_prg_box">
-          <div id="sw4_prg_bar" class="sw_prg_bar"></div>
-          <span id="sw4_prg_txt" class="sw_prg_txt"></span>
-        </div>
-      </div>
-    </section>
+    <section id="switches_container" class="sw_wrapper"></section>
 
-    <section class="card slider_group">
-      <div id="slider1div" class="slidecontainer hidden">
-        <label for="slider1" id="slider1label"></label>
-        <input type="range" name="slider1" class="slider" id="slider1" min="0" max="255" value="0">
-      </div>
-      <div id="slider2div" class="slidecontainer hidden">
-        <label for="slider2" id="slider2label"></label>
-        <input type="range" name="slider2" class="slider" id="slider2" min="0" max="255" value="0">
-      </div>
-      <div id="slider3div" class="slidecontainer hidden">
-        <label for="slider3" id="slider3label"></label>
-        <input type="range" name="slider3" class="slider" id="slider3" min="0" max="255" value="0">
-      </div>
-    </section>
+    <section id="sensors_container" class="card"></section>
 
     <section id="ledmatrix" class="card ledmatrix_div hidden">
       <div id="display" class="display"></div>
@@ -160,7 +114,6 @@
       </div>
     </section>
   </main>
-
   <section id="page_console" class="div_content card hidden">
     <div class="tab_bar">
       <div id="console_tab1">Logfile</div>

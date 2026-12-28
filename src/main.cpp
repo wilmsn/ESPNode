@@ -375,7 +375,9 @@ void setup() {
 #endif
 
   if (!isAPMode) {
+#ifdef DEBUG_SERIAL
     Serial.print("Init Modules ... ");
+#endif
 #if defined(MODULE1)
     MODULE1_BEGIN_STATEMENT
 #endif
@@ -394,7 +396,9 @@ void setup() {
 #if defined(MODULE6)
     MODULE6_BEGIN_STATEMENT
 #endif
+#ifdef DEBUG_SERIAL
     Serial.println("OK");
+#endif
 #ifdef USE_DISPLAY
 //    bootMessage(1,"OK",false, true);
 #endif
@@ -462,21 +466,20 @@ void loop() {
     module6.loop(now);
     yield();
 #endif
-    if ((millis() - loop_starttime) > loop_time_alarm) {
-      snprintf(mymsg,29,"Looptime Modules: %d",(int)(millis() - loop_starttime));
-      write2log(LOG_CRITICAL,1,mymsg);
-    }
     yield();
     if ((millis() - loop_starttime) > loop_time_alarm) {
       snprintf(mymsg,29,"Looptime Stat: %d",(int)(millis() - loop_starttime));
       write2log(LOG_CRITICAL,1,mymsg);
     }
-// Dinge die täglich erledigt werden sollen
-    yield();
-    if ( lastDay != timeinfo.tm_mday ) {
-//      setupTime();
-      write2log(LOG_DAYBREAK,0);
-      lastDay = timeinfo.tm_mday;
+// Dinge die jede Minute erledigt werden sollen
+    if (timeinfo.tm_min != lastMinute) {
+      minutes++;
+      lastMinute = timeinfo.tm_min;
+      uptime.update();
+// Als Heartbeat wird die aktuelle Uhrzeit jede Minute ausgegeben. Damit kann man erkennen ob der Node noch läuft.
+#ifdef DEBUG_SERIAL
+      Serial.printf("Heartbeat: %02d:%02d:%02d\n",timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+#endif
     }
 // Dinge die stündlich erledigt werden sollen
     if ( lastHour != timeinfo.tm_hour ) {
@@ -510,14 +513,12 @@ void loop() {
       uptime.update();
       lastHour = timeinfo.tm_hour;
     }
-// Dinge die minütlich erledigt werden sollen
-    if (timeinfo.tm_min != lastMinute) {
-      minutes++;
-      lastMinute = timeinfo.tm_min;
-    }
-    if ((millis() - loop_starttime) > loop_time_alarm) {
-      snprintf(mymsg,29,"Looptime LoopEnd: %d",(int)(millis() - loop_starttime));
-      write2log(LOG_CRITICAL,1,mymsg);
+// Dinge die täglich erledigt werden sollen
+    yield();
+    if ( lastDay != timeinfo.tm_mday ) {
+//      setupTime();
+      write2log(LOG_DAYBREAK,0);
+      lastDay = timeinfo.tm_mday;
     }
   }
 }
