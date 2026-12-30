@@ -102,7 +102,12 @@ void checkResetButton(unsigned long nowMs) {
       preferences.begin("settings", false);
       preferences.clear();
       preferences.end();
+#ifdef ESP8266
+      WiFi.disconnect(false);
+#else
+      WiFi.mode(WIFI_STA);
       WiFi.disconnect(false, true);
+#endif
       rebootflag = true;
     } else if (heldMs >= resetHold4wifiReset) {
 #ifdef DEBUG_SERIAL
@@ -115,7 +120,12 @@ void checkResetButton(unsigned long nowMs) {
       preferences.remove("wifi_ssid");
       preferences.remove("wifi_pass");
       preferences.end();
+#ifdef ESP8266
+      WiFi.disconnect(false);
+#else
+      WiFi.mode(WIFI_STA);
       WiFi.disconnect(false, true);
+#endif
       rebootflag = true;
     }
 
@@ -222,7 +232,9 @@ void startAPMode() {
   WiFi.setAutoReconnect(false);
   WiFi.disconnect(false);
   delay(100);
+  WiFi.mode(WIFI_AP_STA);
 #else
+  WiFi.mode(WIFI_AP_STA);
   WiFi.setAutoReconnect(false);
   WiFi.disconnect(false, false);
   delay(50);
@@ -536,14 +548,15 @@ void prozess_sysinfo() {
       Serial.println(myjson);
       sendWsMessage(myjson);
 // Teil 3
-      myjson = String("{\"x\":\"x\"") +
+      myjson = "{";
 #if defined(MQTT_ENABLED)
-                String(",\"mqttserver\":\"") + mqtt_server + String("\"") +
+      myjson += String("\"mqttserver\":\"") + mqtt_server + String("\"") +
                 String(",\"mqttclient\":\"") + mqtt_client + String("\"") +
-                String(",\"mqtttopicp2\":\"") + mqtt_topic_part2 + String("\"") +
+                String(",\"mqtttopicp2\":\"") + mqtt_topic_part2 + String("\"");
 #endif
 #if defined(RF24GW_ENABLED)
-                String(",\"tab_head_rf24gw\":\"RF24 Gateway\"") +
+      if (myjson.length() > 10) myjson += String(",");
+      myjson += String("\"tab_head_rf24gw\":\"RF24 Gateway\"") +
                 String(",\"tab_line1_rf24gw\":\"RF24HUB-Server:#") + rf24gw_hub_server + String("\"") +
                 String(",\"tab_line2_rf24gw\":\"RF24HUB-Port:#") + String(rf24gw_hub_port) + String("\"") +
                 String(",\"tab_line3_rf24gw\":\"RF24GW-Port:#") + String(rf24gw_gw_port) + String("\"") +
@@ -555,19 +568,21 @@ void prozess_sysinfo() {
                 String(",\"tab_line4_nrf24l01\":\"CE:#GPIO: ") + String(RF24_RADIO_CE_PIN) + String("\"") +
                 String(",\"tab_line5_nrf24l01\":\"CSN:#GPIO: ") + String(RF24_RADIO_CSN_PIN) + String("\"") +
                 String(",\"tab_line6_nrf24l01\":\"Channel:# ") + String(RF24_CHANNEL) + String("\"") +
-                String(",\"tab_line7_nrf24l01\":\"Speed:# ") + String(RF24_SPEED_STR) + String("\"") +
+                String(",\"tab_line7_nrf24l01\":\"Speed:# ") + String(RF24_SPEED_STR) + String("\"");
 #endif
 #ifdef USE_DISPLAY
-                String(",\"tab_head_display\":\"Display: GC9A01A\"") +
+      if (myjson.length() > 10) myjson += String(",");    
+      myjson += String("\"tab_head_display\":\"Display: GC9A01A\"") +
                 String(",\"tab_line1_display\":\"SCK:#GPIO: ") + String(TFT_SCK)+ String("\"") +
                 String(",\"tab_line2_display\":\"MOSI:#GPIO: ") + String(TFT_MOSI)+ String("\"") +
                 String(",\"tab_line3_display\":\"CS:#GPIO: ") + String(TFT_CS)+ String("\"") +
                 String(",\"tab_line4_display\":\"DC:#GPIO: ") + String(TFT_DC)+ String("\"") +
-                String(",\"tab_line5_display\":\"RST:#GPIO: ") + String(TFT_RST)+ String("\"") +
-
+                String(",\"tab_line5_display\":\"RST:#GPIO: ") + String(TFT_RST)+ String("\"");
 #endif
-                String("}");
+#if defined(MQTT_ENABLED) || defined(RF24GW_ENABLED) || defined(USE_DISPLAY)
+      myjson += String("}");
       sendWsMessage(myjson);
+#endif
       myjson = String("{");
 #ifdef MODULE1
       if (module1.html_info_set) {
@@ -910,7 +925,12 @@ void wifiManager_loop(time_t now) {
       if (do_wifi_con()) {
         ntpSynced = getNTPTime();
       }
-      WiFi.disconnect(false, false);
+#ifdef ESP8266
+      WiFi.disconnect(false);
+#else
+      WiFi.mode(WIFI_STA);
+      WiFi.disconnect(false, true);
+#endif
       WiFi.mode(WIFI_OFF);
     }
 #else

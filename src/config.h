@@ -14,9 +14,9 @@
 // Achtung: Es darf nur ein Node ausgewählt werden!
 //#define NODEMINIMAL         // Test eines Updatenodes
 //#define NODESIMPLE
-//#define NODESIMPLESLIDER
+#define NODESIMPLESLIDER
 //#define NODE18B20
-#define NODEBOSCH
+//#define NODEBOSCH
 //#define WITTYNODE
 //#define ESP32S3_NODE
 //#define NODE_DISPLAYTEST

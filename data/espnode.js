@@ -1,5 +1,5 @@
 var title = "Hauptmenü";
-var htmlversion = "2.0.00.b (Dec 28 2026)";
+var htmlversion = "2.0.00.c (Dec 30 2026)";
 var ledmatrix_active = 0;
 var ledmatrix_x = 8;
 var ledmatrix_y = 8;
@@ -192,14 +192,23 @@ function ensureSwitchCard(swName) {
   timerBarFill.style.width = "0%";
   timerBar.appendChild(timerBarFill);
   timerInfo.append(timerText, timerBar);
+  const setSliderPct = (inputEl) => {
+    const min = Number(inputEl.min || 0);
+    const max = Number(inputEl.max || 100);
+    const val = Number(inputEl.value || 0);
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    inputEl.style.setProperty("--slider-pct", `${Math.max(0, Math.min(100, pct))}%`);
+  };
 
   const sliderWrap = document.createElement("div");
-  sliderWrap.className = "hidden";
+  sliderWrap.className = "sw_slider_wrap hidden";
   const sliderLabelEl = document.createElement("label");
   const sliderInput = document.createElement("input");
   sliderInput.type = "range";
+  sliderInput.className = "sw_slider";
 
   sliderInput.addEventListener("input", () => {
+    setSliderPct(sliderInput);
     const cur = switchRegistry.get(swName);
     if (!cur?.slider) return;
     cur.slider.val = sliderInput.value;
@@ -283,6 +292,12 @@ function handleNamedSwitches(swMap) {
       entry.el.sliderInput.min = String(entry.slider.min);
       entry.el.sliderInput.max = String(entry.slider.max);
       entry.el.sliderInput.value = String(entry.slider.val);
+      const sMin = Number(entry.slider.min);
+      const sMax = Number(entry.slider.max);
+      const sVal = Number(entry.slider.val);
+      const sPct = sMax > sMin ? ((sVal - sMin) / (sMax - sMin)) * 100 : 0;
+      entry.el.sliderInput.style.setProperty("--slider-pct", `${Math.max(0, Math.min(100, sPct))}%`);
+
       entry.el.sliderLabelEl.textContent = entry.slider.label
         ? `${entry.slider.label}: ${entry.slider.val}`
         : String(entry.slider.val);
@@ -898,7 +913,7 @@ function draw_sw_diagramm() {
         noData: "#dc2626",
         tipBg: "#0f172a",
         tipText: "#f8fafc",
-        series: Array.of("#dc2626", "#16a34a", "#2563eb", "#334155")
+        series: new Array("#dc2626", "#16a34a", "#2563eb", "#334155")
       }
     : {
         bg: "#1e293b",
@@ -907,11 +922,11 @@ function draw_sw_diagramm() {
         noData: "#f87171",
         tipBg: "#f8fafc",
         tipText: "#0f172a",
-        series: Array.of("#f87171", "#4ade80", "#60a5fa", "#cbd5e1")
+        series: new Array("#f87171", "#4ade80", "#60a5fa", "#cbd5e1")
       };
 
-  const baseW = Number(c.dataset.baseWidth || c.getAttribute("width") || c.width || 335);
-  const baseH = Number(c.dataset.baseHeight || c.getAttribute("height") || c.height || 100);
+  const baseW = Number(c.dataset.baseWidth || c.getAttribute("width") || c.width || 320);
+  const baseH = Number(c.dataset.baseHeight || c.getAttribute("height") || c.height || 120);
   c.dataset.baseWidth = String(baseW);
   c.dataset.baseHeight = String(baseH);
 
@@ -954,7 +969,7 @@ function draw_sw_diagramm() {
     return;
   }
 
-  const slotMinutes = Array.of(0, 8, 15, 23, 30, 38, 45, 53);
+  const slotMinutes = new Array(0, 8, 15, 23, 30, 38, 45, 53);
   const now = new Date();
   let lastSlotMin = 0;
   for (const m of slotMinutes) {
@@ -962,9 +977,21 @@ function draw_sw_diagramm() {
   }
   const anchor = new Date(now.getTime());
   anchor.setMinutes(lastSlotMin, 0, 0);
+  const slotMs = 7.5 * 60 * 1000;
+  const anchorMs = anchor.getTime();
+  const windowStartMs = anchorMs - 191 * slotMs;
 
-  const formatHHMM = (dateObj) =>
-    `${String(dateObj.getHours()).padStart(2, "0")}:${String(dateObj.getMinutes()).padStart(2, "0")}`;
+  const lastMark = new Date(anchorMs);
+  lastMark.setHours(Math.floor(lastMark.getHours() / 6) * 6, 0, 0, 0);
+
+  const ticks = new Array();
+  for (let t = lastMark.getTime(); t >= windowStartMs; t -= 6 * 3600 * 1000) {
+    const slotIdx = (anchorMs - t) / slotMs;
+    const x = x_off + (191 - slotIdx);
+    const h = String(new Date(t).getHours()).padStart(2, "0");
+    ticks.push({ x, label: `${h}:00` });
+  }
+  ticks.reverse();
 
   const graphH = Math.floor(plotH / graphs.length);
   const prevActive = diaTooltipState?.active || null;
@@ -973,18 +1000,18 @@ function draw_sw_diagramm() {
     plotH,
     graphH,
     graphs,
-    anchorMs: anchor.getTime(),
+    anchorMs,
     active: prevActive
   };
 
   ctx.strokeStyle = palette.grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let idx = 0; idx <= 4; idx++) {
-    const x = Math.min(baseW - 0.5, x_off + idx * 48 + 0.5);
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, plotH + 4);
-  }
+  ticks.forEach(({ x }) => {
+    const lineX = Math.min(baseW - 0.5, Math.round(x) + 0.5);
+    ctx.moveTo(lineX, 0);
+    ctx.lineTo(lineX, plotH + 4);
+  });
   for (let i = 1; i <= graphs.length; i++) {
     const y = i * graphH + 0.5;
     ctx.moveTo(i === graphs.length ? 0 : x_off, y);
@@ -997,21 +1024,18 @@ function draw_sw_diagramm() {
   ctx.textAlign = "left";
   ctx.fillText("Zeit →", 8, plotH + 12);
 
-  for (let idx = 0; idx <= 4; idx++) {
-    const hoursAgo = (4 - idx) * 6;
-    const tickTime = new Date(anchor.getTime() - hoursAgo * 3600 * 1000);
-    const x = x_off + idx * 48;
-    if (idx === 0) {
+  ticks.forEach(({ x, label }) => {
+    if (x < x_off + 18) {
       ctx.textAlign = "left";
-      ctx.fillText(formatHHMM(tickTime), x + 2, plotH + 12);
-    } else if (idx === 4) {
+      ctx.fillText(label, x_off + 2, plotH + 12);
+    } else if (x > baseW - 18) {
       ctx.textAlign = "right";
-      ctx.fillText("jetzt", baseW - 2, plotH + 12);
+      ctx.fillText(label, baseW - 2, plotH + 12);
     } else {
       ctx.textAlign = "center";
-      ctx.fillText(formatHHMM(tickTime), x, plotH + 12);
+      ctx.fillText(label, x, plotH + 12);
     }
-  }
+  });
   ctx.textAlign = "left";
 
   ctx.font = "600 12px system-ui, -apple-system, sans-serif";
@@ -1052,6 +1076,7 @@ function draw_sw_diagramm() {
     ctx.fillText(label, boxX + padX, boxY + boxH / 2);
   }
 }
+
 function hide_all() {
   Array.of(
     "page_main", "page_console", "page_settings", "page_sysinfo", "page_logfile",
