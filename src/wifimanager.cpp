@@ -1,10 +1,11 @@
 #include "common.h"
 #include "json_cmd_decoder.h"
+#include <algorithm>
+#include <vector>
 
 // Konfiguration
 static const char* apSSID = "ESPNode";
 static const unsigned long checkInterval = 120000; // Alle 2 Minuten (120.000 ms)
-static const int resetButtonPin = 0;               // GPIO 0 (BOOT-Taster)
 
 // Zeitmanagement
 /// @brief Der NTP Server
@@ -43,43 +44,54 @@ const unsigned long ntpCheckInterval = 3600000UL;      // 1 Stunde
 unsigned long wsLastCleanUpTime = 0;
 const unsigned long wsCleanUpInterval = 60000UL;       // 1 Minute
 
+#ifdef USE_RESET_PIN
+static const int resetButtonPin = RESET_PIN;
+bool resetPressed = false;
 unsigned long resetPressStart = 0;
 const unsigned long resetHold4wifiReset = 5000UL;      // 5 Sekunden
 const unsigned long resetHold4factoryReset = 10000UL;  // 10 Sekunden
 unsigned long resetHold4seconds = 0;
+#endif
 
 void checkResetButton(unsigned long nowMs) {
-  if (digitalRead(resetButtonPin) == LOW) {
-    if (resetPressStart == 0) {
+#ifdef USE_RESET_PIN
+  if (digitalRead(RESET_PIN) == LOW) {
+    if (!resetPressed) {
+      resetPressed = true;
       resetPressStart = nowMs;
       resetHold4seconds = 0;
 #ifdef DEBUG_SERIAL
       Serial.println("Reset-Button gedrückt");
 #endif
     }
+
     unsigned long heldMs = nowMs - resetPressStart;
     unsigned long heldSec = heldMs / 1000UL;
+
+    if (heldMs >= resetHold4factoryReset) {
+ //     digitalWrite(LED_BUILTIN,  HIGH);
+    } else if (heldMs >= resetHold4wifiReset) {
+      bool ledState = ((heldMs / 250UL) % 2UL) == 0UL;
+ //     digitalWrite(LED_BUILTIN, ledState ? HIGH : LOW);
+    }
+
     if (heldMs >= resetHold4wifiReset && resetHold4seconds != heldSec) {
       resetHold4seconds = heldSec;
 #ifdef DEBUG_SERIAL
-      Serial.print("Reset-Button gedrückt seit: ");
+      Serial.print("Reset-Button (GPIO "); Serial.print(RESET_PIN); Serial.print(") gedrückt seit: ");
       Serial.print(resetHold4seconds);
       Serial.println(" Sekunden");
-#endif
       if (heldMs >= resetHold4factoryReset) {
-#ifdef DEBUG_SERIAL
         Serial.println("Factory Reset bereit...");
-#endif
-        digitalWrite(LED_BUILTIN, HIGH);
       } else {
-#ifdef DEBUG_SERIAL
         Serial.println("WLAN-Reset bereit...");
-#endif
-        digitalWrite(LED_BUILTIN, (resetHold4seconds % 2 == 0) ? HIGH : LOW);
       }
+#endif
     }
-  } else if (resetPressStart != 0) {
+  } else if (resetPressed) {
     unsigned long heldMs = nowMs - resetPressStart;
+//    digitalWrite(LED_BUILTIN, LED_OFF);
+
     if (heldMs >= resetHold4factoryReset) {
 #ifdef DEBUG_SERIAL
       Serial.println("Reset-Button lang gedrückt: Factory Reset ...");
@@ -90,6 +102,7 @@ void checkResetButton(unsigned long nowMs) {
       preferences.begin("settings", false);
       preferences.clear();
       preferences.end();
+      WiFi.disconnect(false, true);
       rebootflag = true;
     } else if (heldMs >= resetHold4wifiReset) {
 #ifdef DEBUG_SERIAL
@@ -105,16 +118,30 @@ void checkResetButton(unsigned long nowMs) {
       WiFi.disconnect(false, true);
       rebootflag = true;
     }
+
+    resetPressed = false;
     resetPressStart = 0;
     resetHold4seconds = 0;
   }
+#endif
 }
 
 bool do_wifi_con(void) {
   bool retval = false;
+
+#ifdef ESP8266
+  WiFi.persistent(false);
+  WiFi.scanDelete();
+  WiFi.softAPdisconnect(true);
+  WiFi.disconnect(false);
+  delay(100);
   WiFi.mode(WIFI_STA);
-#ifdef ESP32
-// Wichtig fuer ESP32S3, sonst wird der Hostname nicht gesetzt!
+  WiFi.setAutoReconnect(true);
+  WiFi.hostname(HOSTNAME);
+  WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
+#elif defined(ESP32)
+  WiFi.mode(WIFI_STA);
+  // Wichtig fuer ESP32 / ESP32-S3 / ESP32-C3, sonst wird der Hostname nicht gesetzt!
   WiFi.mode(WIFI_AP);
   WiFi.setHostname(HOSTNAME);
   WiFi.mode(WIFI_STA);
@@ -122,29 +149,22 @@ bool do_wifi_con(void) {
   int32_t rssi_max = -999;
   int bestNetworkIndex = -1;
   for (int i = 0; i < numberOfNetworks; i++) {
-    if ( WiFi.SSID(i) == wifi_ssid ) {
+    if (WiFi.SSID(i) == wifi_ssid) {
       if (WiFi.RSSI(i) > rssi_max) {
         rssi_max = WiFi.RSSI(i);
         bestNetworkIndex = i;
       }
     }
   }
-  WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str(), bestNetworkIndex >=0 ? WiFi.channel(bestNetworkIndex) : 0,
-             bestNetworkIndex >=0 ? WiFi.BSSID(bestNetworkIndex) : NULL);
+  WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str(),
+             bestNetworkIndex >= 0 ? WiFi.channel(bestNetworkIndex) : 0,
+             bestNetworkIndex >= 0 ? WiFi.BSSID(bestNetworkIndex) : NULL);
   WiFi.scanDelete();
-#else
-    //    WiFi.persistent(false);
-  WiFi.hostname(HOSTNAME);
-  WiFi.begin(wifi_ssid, wifi_pass);
 #endif
 
-  // ... Give ESP 10 seconds to connect to station.
+  // ... Give ESP up to 15 seconds to connect to station.
   unsigned int i = 0;
-#ifdef USE_WIFIMULTI
-  while ( (wifiMulti.run() != WL_CONNECTED) && (i < 20) ) {
-#else
-  while ( (WiFi.status() != WL_CONNECTED) && (i < 20) ) {
-#endif
+  while ((WiFi.status() != WL_CONNECTED) && (i < 40)) {
     delay(500);
     i++;
 #if defined(DEBUG_SERIAL)
@@ -153,18 +173,19 @@ bool do_wifi_con(void) {
   }
 #if defined(DEBUG_SERIAL)
   Serial.println();
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.print("WiFi.status() = ");
+    Serial.println(WiFi.status());
+  }
 #endif
-  if ( WiFi.status() == WL_CONNECTED ) {
+
+  if (WiFi.status() == WL_CONNECTED) {
     retval = true;
   } else {
     write2log(LOG_SYSTEM, 1, " ERROR WiFi not connected!");
-#ifdef USE_WIFIMULTI
-    write2log(LOG_SYSTEM,4, "Tested SSID: ",wifi_ssid.c_str(),wifi_ssid1.c_str(),wifi_ssid2.c_str());
-#else
-    write2log(LOG_SYSTEM,2, "Tested SSID: ",wifi_ssid.c_str());
-#endif
+    write2log(LOG_SYSTEM, 2, "Tested SSID: ", wifi_ssid.c_str());
     retval = false;
-  } 
+  }
   return retval;
 }
 
@@ -177,24 +198,7 @@ void sendWsMessage(String& myMsg) {
   ws.textAll(myMsg);
   write2log(LOG_WEB,1,myMsg.c_str());
 }
-/*
-bool isKnownNetworkAvailable() {
-  if (wifi_ssid.length() == 0) return false;
 
-  Serial.println("Scanne nach: " + wifi_ssid);
-  WiFi.mode(WIFI_STA);
-  int n = WiFi.scanNetworks();
-  for (int i = 0; i < n; i++) {
-    if (WiFi.SSID(i) == wifi_ssid) {
-      Serial.println("Bekanntes WLAN gefunden!");
-      WiFi.scanDelete();
-      return true;
-    }
-  }
-  WiFi.scanDelete();
-  return false;
-}
-*/
 void sendApPage(AsyncWebServerRequest *request) {
   if (LittleFS.exists("/ap.html.gz")) {
     AsyncWebServerResponse *response = request->beginResponse(LittleFS, "/ap.html.gz", "text/html");
@@ -212,15 +216,29 @@ void startAPMode() {
 #ifdef DEBUG_SERIAL_WEB
   Serial.println("Starte AP & Captive Portal...");
 #endif
-  if (wifiStarted) {
-    WiFi.disconnect(false, false);
-  }
+
+#ifdef ESP8266
+  WiFi.persistent(false);
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect(false);
+  delay(100);
+#else
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect(false, false);
+  delay(50);
+#endif
+
   WiFi.mode(WIFI_AP_STA);
-  WiFi.softAP(apSSID);
+  IPAddress apIP(192, 168, 4, 1);
+  WiFi.softAPConfig(apIP, apIP, IPAddress(255, 255, 255, 0));
+  bool apOk = WiFi.softAP(apSSID);
+  delay(100);
 
   dnsServer.start(53, "*", WiFi.softAPIP());
   isAPMode = true;
-  Serial.print("AP gestartet. IP: ");
+  Serial.print("AP gestartet (ok=");
+  Serial.print(apOk);
+  Serial.print("). IP: ");
   Serial.println(WiFi.softAPIP());
 
   initWebSocket();
@@ -266,32 +284,102 @@ void prozess_wifiscan() {
 #endif
   wifiScanRequested = true;
 }
-/*
-void prozess_wifiscan() {
-  String myjson;
-#if defined(DEBUG_SERIAL_WEB)
-  Serial.print("Generiere wifiscan ... ");
-#endif
-  if (WiFi.getMode() == WIFI_OFF) {
-    WiFi.mode(WIFI_STA);
-  } else if (isAPMode && WiFi.getMode() != WIFI_AP_STA) {
-    WiFi.mode(WIFI_AP_STA);
-  }
 
-  WiFi.scanDelete();
-  // async = true, show_hidden = false
-  int res = WiFi.scanNetworks(true, false);
-#if defined(DEBUG_SERIAL_WEB)
-  Serial.print("res=");
-  Serial.println(res);
-#endif
-  if (res == WIFI_SCAN_FAILED) {
-    myjson = String("{\"wifi_network\":\"Scan failed\"}");
+#include <algorithm>
+#include <vector>
+
+void prozess_wifishow(size_t maxNetworks, bool deduplicateSsid) {
+  String myjson;
+  int numberOfNetworks = WiFi.scanComplete();
+  if (numberOfNetworks == -1) {
+    myjson = String("{\"wifi_network\":\"Scan not finished\"}");
     Serial.println(myjson);
     sendWsMessage(myjson);
+    return;
   }
+  if (numberOfNetworks == -2) {
+    myjson = String("{\"wifi_network\":\"Scan not started\"}");
+    Serial.println(myjson);
+    sendWsMessage(myjson);
+    return;
+  }
+
+  std::vector<int> indices;
+  indices.reserve(numberOfNetworks);
+  for (int i = 0; i < numberOfNetworks; i++) {
+    if (WiFi.SSID(i).length() == 0) continue;
+    indices.push_back(i);
+  }
+
+  // Absteigend nach RSSI sortieren (-42 dBm ist staerker als -78 dBm)
+  std::sort(indices.begin(), indices.end(), [](int a, int b) {
+    return WiFi.RSSI(a) > WiFi.RSSI(b);
+  });
+
+  myjson.reserve(512);
+  myjson = "{\"wifi_networks\":[";
+
+  size_t added = 0;
+  std::vector<String> seenSsids;
+  for (int i : indices) {
+    if (added >= maxNetworks) break;
+
+    String ssid = WiFi.SSID(i);
+    if (deduplicateSsid) {
+      bool alreadySeen = false;
+      for (const auto& s : seenSsids) {
+        if (s == ssid) {
+          alreadySeen = true;
+          break;
+        }
+      }
+      if (alreadySeen) continue;
+      seenSsids.push_back(ssid);
+    }
+
+    if (added > 0) myjson += ',';
+    myjson += '"';
+    myjson += sanitizeJsonSsid(ssid);
+    myjson += ' ';
+    myjson += WiFi.BSSIDstr(i);
+    myjson += ", Ch:";
+    myjson += String(WiFi.channel(i));
+    myjson += " (";
+    myjson += String(WiFi.RSSI(i));
+    myjson += " dBm ";
+#ifdef ESP32
+    switch (WiFi.encryptionType(i)) {
+      case WIFI_AUTH_OPEN:            myjson += "open"; break;
+      case WIFI_AUTH_WEP:             myjson += "WEP"; break;
+      case WIFI_AUTH_WPA_PSK:         myjson += "WPA PSK"; break;
+      case WIFI_AUTH_WPA2_PSK:        myjson += "WPA2 PSK"; break;
+      case WIFI_AUTH_WPA_WPA2_PSK:    myjson += "WPA WPA2 PSK"; break;
+      case WIFI_AUTH_WPA2_ENTERPRISE: myjson += "WPA2 Enterprise"; break;
+      case WIFI_AUTH_WPA3_PSK:        myjson += "WPA3 PSK"; break;
+      case WIFI_AUTH_WPA2_WPA3_PSK:   myjson += "WPA2 WPA3 PSK"; break;
+      case WIFI_AUTH_WAPI_PSK:        myjson += "WAPI PSK"; break;
+      default:                        myjson += "unknown"; break;
+    }
+#elif defined(ESP8266)
+    switch (WiFi.encryptionType(i)) {
+      case ENC_TYPE_NONE: myjson += "open"; break;
+      case ENC_TYPE_WEP:  myjson += "WEP"; break;
+      case ENC_TYPE_TKIP: myjson += "WPA PSK"; break;
+      case ENC_TYPE_CCMP: myjson += "WPA2 PSK"; break;
+      case ENC_TYPE_AUTO: myjson += "WPA/WPA2 auto"; break;
+      default:            myjson += "unknown"; break;
+    }
+#endif
+    myjson += ")\"";
+    added++;
+  }
+  myjson += "]}";
+
+  Serial.println(myjson);
+  sendWsMessage(myjson);
+  WiFi.scanDelete();
 }
-*/
+
 String sanitizeJsonSsid(const String &in) {
   String out;
   for (size_t i = 0; i < in.length(); i++) {
@@ -358,17 +446,7 @@ void prozess_wifishow() {
   sendWsMessage(myjson);
   WiFi.scanDelete();
 }
-/*
-void prozess_wifiscan() {
-#if defined(DEBUG_SERIAL_WEB)
-  Serial.print("Generiere wifiscan ... ");
-#endif
-  WiFi.scanNetworks(true, false);
-#if defined(DEBUG_SERIAL_WEB)
-  Serial.println(" ok");
-#endif
-}
-*/
+
 void prozess_sysinfo() {
   String myjson;
   bool setComma = false;
@@ -459,12 +537,12 @@ void prozess_sysinfo() {
       sendWsMessage(myjson);
 // Teil 3
       myjson = String("{\"x\":\"x\"") +
-#if defined(MQTT)  
+#if defined(MQTT_ENABLED)
                 String(",\"mqttserver\":\"") + mqtt_server + String("\"") +
                 String(",\"mqttclient\":\"") + mqtt_client + String("\"") +
                 String(",\"mqtttopicp2\":\"") + mqtt_topic_part2 + String("\"") +
 #endif
-#if defined(RF24GW)  
+#if defined(RF24GW_ENABLED)
                 String(",\"tab_head_rf24gw\":\"RF24 Gateway\"") +
                 String(",\"tab_line1_rf24gw\":\"RF24HUB-Server:#") + rf24gw_hub_server + String("\"") +
                 String(",\"tab_line2_rf24gw\":\"RF24HUB-Port:#") + String(rf24gw_hub_port) + String("\"") +
@@ -588,7 +666,7 @@ void handleWebSocketInit(void *arg, uint8_t *data, size_t len) {
 #if defined(HOST_DISCRIPTION)
   myjson += String(",\"titel2\":\"") + String(HOST_DISCRIPTION) + String("\"");
 #endif
-#if defined(MQTT)
+#if defined(MQTT_ENABLED)
       myjson += String(",\"set_mqtt_enable\":1") +
                 String(",\"set_mqtt_active\":") + String(do_mqtt? "1": "0") +
                 String(",\"set_mqttserver\":\"") + mqtt_server +
@@ -598,10 +676,10 @@ void handleWebSocketInit(void *arg, uint8_t *data, size_t len) {
   myjson += String(",\"set_mqtt_enable\":0");
 #endif
 // Setzen der Logging Flags 
-#if defined(RF24GW)
+#if defined(RF24GW_ENABLED)
       myjson += String(",\"log_rf24\":") + String(do_log_rf24? "1": "0");
 #endif
-#if defined(MQTT)
+#if defined(MQTT_ENABLED)
       myjson += String(",\"log_mqtt\":") + String(do_log_mqtt? "1": "0");
 #endif
   myjson += String(",\"log_module\":") + String(do_log_module?"1":"0") +
@@ -609,7 +687,7 @@ void handleWebSocketInit(void *arg, uint8_t *data, size_t len) {
             String(",\"log_critical\":") + String(do_log_critical?"1":"0") +
             String(",\"log_web\":") + String(do_log_web?"1":"0");
 // RF24 Gateway
-#if defined(RF24GW)
+#if defined(RF24GW_ENABLED)
   myjson += String(",\"set_rf24gw_enable\":1") +
             String(",\"set_rf24gw_active\":") + String(do_rf24gw?"1":"0") +
             String(",\"set_RF24HUB-Server\":\"") + rf24gw_hub_server + String("\"") +
@@ -704,70 +782,6 @@ void ws_onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventTy
     break;
   }
 }
-/*
-void wifiManager_init() {
-#ifdef DEBUG_SERIAL
-  Serial.print("WiFi SSID: ");
-  Serial.println(wifi_ssid);
-  Serial.print("WiFi PASS: ");
-  Serial.println(wifi_pass);
-#endif
-  resetPressStart = 0;
-  isAPMode = false;
-  if (webServerStarted) {
-#ifdef DEBUG_SERIAL
-    Serial.println("Error: Webserver already started!?!");
-#endif
-    return;
-  }
-  pinMode(resetButtonPin, INPUT_PULLUP);
-  if (!LittleFS.begin()) {
-    write2log(LOG_CRITICAL,1, "FEHLER: LittleFS konnte nicht gemountet werden!");
-    ESP.restart();
-  }
-  // Connect to Wi-Fi
-  if (wifi_ssid.length() > 0) {
-#ifdef DEBUG_SERIAL
-  Serial.print("Connecting WiFi ... ");
-#endif
-    if ( do_wifi_con() ) {
-      // Node is connected
-      isAPMode = false;
-#ifdef DEBUG_SERIAL    
-      Serial.println(" Connected");
-      Serial.print("Verbunden! IP: ");
-      Serial.println(WiFi.localIP());
-#endif
-      char i=0;
-      do {
-        ntpSynced = getNTPTime();
-        delay(100);
-        i++;
-      } while (! ntpSynced && i<10);
-#ifdef DEBUG_SERIAL    
-      if (ntpSynced)
-        Serial.println("Setup Time finished, Time: "+String(timeinfo.tm_hour)+String(":")+String(timeinfo.tm_min));
-#endif
-      initWebSocket();
-      write2log(LOG_WEB,1, "initWebsocket ok");
-      httpServer.serveStatic("/", LittleFS, "/").setDefaultFile("index.html").setCacheControl("max-age=3600");
-      write2log(LOG_WEB,1, "Webserver static files ok");
-      // Start Elegant OTA
-      ElegantOTA.begin(&httpServer);
-      write2log(LOG_WEB,1, "Webserver ElegantOTA ok");
-      // Start server
-      httpServer.begin();
-      write2log(LOG_WEB,1, "Webserver .begin() ok");
-      wifiStarted = true;
-    }
-  } else {
-#ifdef DEBUG_SERIAL
-    Serial.println("Kein WLAN konfiguriert, starte AP-Modus...");
-#endif
-    startAPMode();
-  }
-}
-*/
 
 void wifiManager_init() {
 #ifdef DEBUG_SERIAL
@@ -776,8 +790,10 @@ void wifiManager_init() {
   Serial.print("WiFi PASS: ");
   Serial.println(wifi_pass);
 #endif
+#ifdef USE_RESET_PIN
   resetPressStart = 0;
   resetHold4seconds = 0;
+#endif
   isAPMode = false;
   if (webServerStarted) {
 #ifdef DEBUG_SERIAL
@@ -785,7 +801,9 @@ void wifiManager_init() {
 #endif
     return;
   }
+#ifdef USE_RESET_PIN
   pinMode(resetButtonPin, INPUT_PULLUP);
+#endif
   if (!LittleFS.begin()) {
     write2log(LOG_CRITICAL, 1, "FEHLER: LittleFS konnte nicht gemountet werden!");
     ESP.restart();
@@ -836,129 +854,6 @@ void wifiManager_init() {
   }
 }
 
-/*
-void wifiManager_loop(time_t now) {
-  if (wsLastCleanUpTime != now) {
-    wsLastCleanUpTime = now;
-    ws.cleanupClients();
-  }
-  if (isAPMode) {
-    dnsServer.processNextRequest();
-  } else {
-    checkResetButton(now);
-    ElegantOTA.loop();
-    if (WiFi.status() != WL_CONNECTED) {
-      ntpSynced = false;
-#ifdef DO_TIMESYNC_ONLY
-      if (now - ntpLastCheckTime >= ntpCheckInterval) {
-        ntpLastCheckTime = now;
-        if (do_wifi_con()) {
-          ntpSynced = getNTPTime();
-        }
-        WiFi.disconnect(false, false);
-        WiFi.mode(WIFI_OFF);
-      }
-#else
-      if (now - wifiLastReconnectTry >= wifiReconnectInterval) {
-        wifiLastReconnectTry = now;
-        if (do_wifi_con()) {
-          ntpSynced = getNTPTime();
-        }
-      }
-#endif
-    } else if (!ntpSynced || (now - ntpLastCheckTime >= ntpCheckInterval)) {
-      ntpSynced = getNTPTime();
-      ntpLastCheckTime = now;
-    }
-#ifdef MODULE1
-    if ( module1.html_update_set 
-#ifdef MODULE2
-         || module2.html_update_set
-#ifdef MODULE3
-         || module3.html_update_set
-#ifdef MODULE4
-         || module4.html_update_set
-#ifdef MODULE5
-         || module5.html_update_set
-#ifdef MODULE6
-         || module6.html_update_set
-#endif  //Module6
-#endif  //Module5
-#endif  //Module4
-#endif  //Module3
-#endif  //Module2
-         ) {
-      String myjson = String("{");
-      bool setComma = false;
-      if ( module1.html_update_set) {
-        module1.html_update(myjson);
-        module1.html_update_set = false;
-        setComma = true;
-      }
-#ifdef MODULE2
-      if ( module2.html_update_set) {
-        if ( setComma) {
-          myjson += String(",");
-          setComma = false;
-        }
-        module2.html_update(myjson);
-        module2.html_update_set = false;
-        setComma = true;
-      }
-#ifdef MODULE3
-      if ( module3.html_update_set) {
-        if ( setComma) {
-          myjson += String(",");
-          setComma = false;
-        }
-        module3.html_update(myjson);
-        module3.html_update_set = false;
-        setComma = true;
-      }
-#ifdef MODULE4
-      if ( module4.html_update_set) {
-        if ( setComma) {
-          myjson += String(",");
-          setComma = false;
-        }
-        module4.html_update(myjson);
-        module4.html_update_set = false;
-        setComma = true;
-      }
-#ifdef MODULE5
-      if ( module5.html_update_set) {
-        if ( setComma) {
-          myjson += String(",");
-          setComma = false;
-        }
-        module5.html_update(myjson);
-        module5.html_update_set = false;
-        setComma = true;
-      }
-#ifdef MODULE6
-      if ( module6.html_update_set) {
-        if ( setComma) {
-          myjson += String(",");
-          setComma = false;
-        }
-        module6.html_update(myjson);
-        module6.html_update_set = false;
-        setComma = true;
-    }
-#endif  //module6
-#endif  //Module5
-#endif  //Module4
-#endif  //Module3
-#endif  //Module2
-      myjson += String("}");
-      sendWsMessage(myjson);
-    }
-#endif  //module1
-  }  // isAPMode
-} 
-*/
-
-
 void wifiManager_loop(time_t now) {
   (void)now;
   unsigned long nowMs = millis();
@@ -973,10 +868,18 @@ void wifiManager_loop(time_t now) {
     if (WiFi.getMode() == WIFI_OFF) {
       WiFi.mode(WIFI_STA);
     } else if (isAPMode) {
+#ifdef ESP8266
+      WiFi.persistent(false);
+      WiFi.setAutoReconnect(false);
+      WiFi.disconnect(false);
+      delay(100);
+      WiFi.mode(WIFI_AP_STA);
+#else
       WiFi.mode(WIFI_AP_STA);
       WiFi.setAutoReconnect(false);
       WiFi.disconnect(false, false);
       delay(50);
+#endif
     }
     WiFi.scanDelete();
     int res = WiFi.scanNetworks(true, false);

@@ -43,7 +43,9 @@ void initWebSocket();
 void prozess_wifiscan(void);
 
 /// @brief Erzeugt ein JSON zur Anzeige der gefundenen Netzwerke
-void prozess_wifishow(void);
+void prozess_wifishow(size_t maxNetworks = 10, bool deduplicateSsid = true);
+
+String sanitizeJsonSsid(const String &in);
 
 void wifiManager_init();
 

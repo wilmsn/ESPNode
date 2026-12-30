@@ -120,7 +120,7 @@ bool prozess_cmd(const String cmd, const String value)  {
     cmd_valid = true;
   }
 #endif
-#if defined(MQTT)
+#if defined(MQTT_ENABLED)
   if ( cmd == "log_mqtt" ) {
     cmd_valid = true;
     if ( (value == "1") != do_log_mqtt) {
@@ -172,7 +172,7 @@ bool prozess_cmd(const String cmd, const String value)  {
     }
   }
 #endif
-#if defined(RF24GW)
+#if defined(RF24GW_ENABLED)
   if ( cmd == "rf24gw_active" ) {
     if ( (value == "1") != do_rf24gw) {
       do_rf24gw = (value == "1");

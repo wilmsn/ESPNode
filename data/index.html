@@ -6,7 +6,7 @@
   <link rel="stylesheet" type="text/css" href="style.css?v=2.0.00.c">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <title id="titel"></title>
-  <script src="espnode.js?v=2.0.00.i" defer></script>
+  <script src="espnode.js?v=2.0.00.k" defer></script>
 </head>
 <body>
 <div class="wrapper" id="app_wrapper">
@@ -19,17 +19,14 @@
   </header>
 
   <main id="page_main" class="div_content">
-    <section class="card">
+    <section id="dia_section" class="card hidden">
       <canvas id="myCanvas" class="hidden" width="335" height="100">
         Sorry, your browser does not support canvas.
       </canvas>
-      <div id="rf24div" class="msg_box"><div id="rf24" class="msg_div"></div></div>
-      <div id="out1div" class="msg_box hidden"><div id="out1" class="msg_div"></div></div>
-      <div id="out2div" class="msg_box hidden"><div id="out2" class="msg_div"></div></div>
-      <div id="out3div" class="msg_box hidden"><div id="out3" class="msg_div"></div></div>
-      <div id="out4div" class="msg_box hidden"><div id="out4" class="msg_div"></div></div>
     </section>
 
+    <section id="texts_container" class="card hidden"></section>
+    
     <section id="switches_container" class="sw_wrapper"></section>
 
     <section id="sensors_container" class="card"></section>

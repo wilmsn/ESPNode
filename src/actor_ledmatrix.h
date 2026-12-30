@@ -56,9 +56,8 @@ class Actor_LEDMatrix : public Switch_OnOff {
 public:
     /**
      * @brief Die initialisierung dieses Objektes ohne MQTT
-     * @param _html_place Der Einbauplatz auf der HTML Seite für den Ein/Aus Schalter
-     * @param _label Ein Beschriftungslabel für den Schalter
      * @param _keyword Das Schlüsselwort für den Schalter
+     * @param _label Ein Beschriftungslabel für den Schalter
      * @param _start_value Der Wert nach dem Einschalten (false = aus; true = ein)
      * @param _on_value Der logische Wert des IO Pins im eingeschalteten Zustand (false = aus; true = ein)
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
@@ -66,16 +65,15 @@ public:
      * @param _slider_label Eine Beschriftung für den Schieberegler
      * @param _slider_keyword Ein Keyword für den Schieberegler
      */
-    void begin(const char* _html_place, const char* _label, const char* _keyword,
+    void begin(const char* _keyword, const char* _label,
                bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, 
                const char* _slider_label, const char* _slider_keyword);
 
     /**
      * @brief Die initialisierung dieses Objektes
-     * @param _html_place Der Einbauplatz auf der HTML Seite für den Ein/Aus Schalter
+     * @param _keyword Das Schlüsselwort für den Schalter
      * @param _label Ein Beschriftungslabel für den Schalter
      * @param _mqtt_name Der MQTT Bezeichner für den Schalter
-     * @param _keyword Das Schlüsselwort für den Schalter
      * @param _start_value Der Wert nach dem Einschalten (false = aus; true = ein)
      * @param _on_value Der logische Wert des IO Pins im eingeschalteten Zustand (false = aus; true = ein)
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
@@ -88,7 +86,7 @@ public:
      * @param _mqtt_graph Der MQTT Bezeichner für Grafikdaten
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
-    void begin(const char* _html_place, const char* _label, const char* _keyword,
+    void begin(const char* _keyword, const char* _label,
                bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, uint8_t _slider_no, 
                const char* _slider_label, const char* _slider_keyword,
                const char* _mqtt_line, const char* _mqtt_graph, bool _show_diagramm);

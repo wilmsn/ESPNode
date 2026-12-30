@@ -3,8 +3,8 @@
 #include "common.h"
 #include "sensor_ldr.h"
 
-void Sensor_LDR::begin(const char* _html_place, const char* _html_label, const char* _keyword) {
-  Base_Generic::begin(_html_place, _html_label, _keyword);
+void Sensor_LDR::begin(const char* _keyword, const char* _html_label) {
+  Base_Generic::begin(_keyword, _html_label);
   this->html_init_set = true;
   this->mqtt_stat_set = true;
 }
@@ -18,11 +18,11 @@ void Sensor_LDR::loop(time_t now) {
 }
 
 void Sensor_LDR::html_init(String& _html_init) {
-  _html_init += String("\"") + this->html_place + String("\":\"") + this->html_label + String(": ") + String(this->value) + String("\"");
+  _html_init += String("\"") + this->keyword + String("\":\"") + this->html_label + String(": ") + String(this->value) + String("\"");
 }
 
 void Sensor_LDR::html_update(String& _html_update) {
-  _html_update += String("\"") + this->html_place + String("\":\"") + this->html_label + String(": ") + String(this->value) + String("\"");
+  _html_update += String("\"") + this->keyword + String("\":\"") + this->html_label + String(": ") + String(this->value) + String("\"");
 }
 
 void Sensor_LDR::html_info(String& _html_info) {

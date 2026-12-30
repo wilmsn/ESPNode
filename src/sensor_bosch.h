@@ -16,32 +16,26 @@ class Sensor_Bosch : public Base_Generic {
 public:
     /**
      * @brief Initialisierung für 2 Messwerte (Temperatur und Luftdruck = BMP180/280)
-     * @param _html_place Einbauort in der HTML Seite für Messwert1
-     * @param _html_label Bezeichner in der HTML Seite für Messwert1 
      * @param _keyword Keyword für Messwert1 in der MQTT Übertragung
-     * @param _html_place2 Einbauort in der HTML Seite für Messwert2
-     * @param _html_label2 Bezeichner in der HTML Seite für Messwert2
+     * @param _html_label Bezeichner in der HTML Seite für Messwert1 
      * @param _keyword2 Keyword für Messwert2 in der MQTT Übertragung
+     * @param _html_label2 Bezeichner in der HTML Seite für Messwert2
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword1,
-               const char* _html_place2, const char* _html_label2, const char* _keyword2);
+    void begin(const char* _keyword, const char* _html_label, 
+               const char* _keyword2, const char* _html_label2);
 
     /**
      * @brief Initialisierung für 3 Messwerte (inkl. Luftfeuchte = BME280)
-     * @param _html_place Einbauort in der HTML Seite für Messwert1
-     * @param _html_label Bezeichner in der HTML Seite für Messwert1 
      * @param _keyword Keyword für Messwert1 in der MQTT Übertragung
-     * @param _html_place2 Einbauort in der HTML Seite für Messwert2
-     * @param _html_label2 Bezeichner in der HTML Seite für Messwert2
+     * @param _html_label Bezeichner in der HTML Seite für Messwert1 
      * @param _keyword2 Keyword für Messwert2 in der MQTT Übertragung
-     * @param _html_place3 Einbauort in der HTML Seite für Messwert3
-     * @param _html_label3 Bezeichner in der HTML Seite für Messwert3
+     * @param _html_label2 Bezeichner in der HTML Seite für Messwert2
      * @param _keyword3 Keyword für Messwert3 in der MQTT Übertragung
+     * @param _html_label3 Bezeichner in der HTML Seite für Messwert3
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword,
-               const char* _html_place2, const char* _html_label2, const char* _keyword2,
-               const char* _html_place3, const char* _html_label3, const char* _keyword3);
-
+    void begin(const char* _keyword, const char* _html_label, 
+               const char* _keyword2, const char* _html_label2, 
+               const char* _keyword3, const char* _html_label3);
     /**
      * @brief Die loop Funktion wird gegelmäßig vom Hauptprogramm aufgerufen
      * @param now Die aktuelle Zeit in Unix Sekunden

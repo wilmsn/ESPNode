@@ -14,7 +14,7 @@
       <h1 class="titel1">WLAN Setup</h1>
       <button id="theme_toggle" class="theme_btn" type="button" title="Farbschema wechseln">☀️ Hell</button>
     </div>
-    <p class="titel2">Zugangsdaten für den ESP32 festlegen</p>
+    <p class="titel2">Zugangsdaten für den ESPNode festlegen</p>
   </header>
 
   <main class="div_content">
@@ -36,6 +36,10 @@
       <div class="form_row">
         <label for="wifi_pass">WLAN Passwort</label>
         <input type="password" id="wifi_pass" placeholder="Passwort eingeben">
+        <label style="display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer;">
+          <input type="checkbox" id="show_wifi_pass">
+          Passwort anzeigen
+        </label>
       </div>
       <button type="submit" class="button bg_gr">Speichern &amp; Verbinden</button>
       <div id="ap_status" class="msg_div hidden"></div>
@@ -48,7 +52,6 @@
     ESPNode von Norbert Wilms
   </footer>
 </div>
-
 <script>
   const themeBtn = document.getElementById("theme_toggle");
   const applyTheme = (mode) => {
@@ -68,9 +71,16 @@
   const scanBtn = document.getElementById("wifi_scan_btn");
   const ssidInput = document.getElementById("wifi_ssid");
   const passInput = document.getElementById("wifi_pass");
+  const showPassToggle = document.getElementById("show_wifi_pass");
   const statusEl = document.getElementById("ap_status");
   const seenSsids = new Set();
   let scanTimer = null;
+
+  showPassToggle?.addEventListener("change", () => {
+    if (passInput) {
+      passInput.type = showPassToggle.checked ? "text" : "password";
+    }
+  });
 
   const setStatus = (text) => {
     if (!statusEl) return;
@@ -103,7 +113,7 @@
 
   const startScan = () => {
     if (ws.readyState !== WebSocket.OPEN) {
-      setStatus("Keine WebSocket-Verbindung zum ESP.");
+      setStatus("Keine WebSocket-Verbindung zum ESPNode.");
       return;
     }
     seenSsids.clear();
@@ -199,7 +209,7 @@
   document.getElementById("wifi_form")?.addEventListener("submit", (e) => {
     e.preventDefault();
     if (ws.readyState !== WebSocket.OPEN) {
-      setStatus("Keine WebSocket-Verbindung zum ESP.");
+      setStatus("Keine WebSocket-Verbindung zum ESPNode.");
       return;
     }
 
@@ -209,8 +219,11 @@
       restart: "1"
     };
 
+    if (showPassToggle) showPassToggle.checked = false;
+    if (passInput) passInput.type = "password";
+
     ws.send(JSON.stringify(payload));
-    setStatus("Gesendet – ESP startet neu...");
+    setStatus("Gesendet – ESPNode startet neu...");
   });
 </script>
 </body>

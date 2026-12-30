@@ -311,7 +311,7 @@ void setup() {
   webServerStarted = false;
 #ifdef DEBUG_SERIAL
   Serial.begin(115200);
-  delay(1000);
+  delay(2000);
   Serial.println("Begin Setup");
 #endif
 #ifdef USE_DISPLAY_GC9A01A
@@ -423,6 +423,8 @@ void loop() {
     yield();
     ESP.restart();
   }
+  time(&now);
+  localtime_r(&now, &timeinfo);
   wifiManager_loop(now);
   if ( ! isAPMode) {
     loop_starttime = millis();

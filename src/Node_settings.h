@@ -152,8 +152,8 @@ RF24 Gateway:
 #define USE_ACTOR_LEDMATRIX
 #include "actor_ledmatrix.h"
 
-#define USE_SENSOR_18B20
-#include "sensor_18B20.h"
+//#define USE_SENSOR_18B20
+//#include "sensor_18B20.h"
 
 #define HOSTNAME                 "wohnzimmernode"
 #define HOST_DISCRIPTION         "Node mit LED Matrix"
@@ -161,17 +161,17 @@ RF24 Gateway:
 #define DO_LOG_CRITICAL          true
 
 #define MODULE1_DEFINITION       Actor_LEDMatrix module1;
-#define MODULE1_BEGIN_STATEMENT  module1.begin("sw1", "Anzeige", "display", true, true, true, 3, 1, "Helligkeit", "intensity", "mx_line", "mx_graph", false);
+#define MODULE1_BEGIN_STATEMENT  module1.begin("display", "Anzeige", true, true, true, 3, 1, "Helligkeit", "intensity", "mx_line", "mx_graph", false);
 
-#define MODULE2_DEFINITION       Sensor_18B20 module2;
-#define MODULE2_BEGIN_STATEMENT  module2.begin("out1", "Temperatur", "Temperatur");
+//#define MODULE2_DEFINITION       Sensor_18B20 module2;
+//#define MODULE2_BEGIN_STATEMENT  module2.begin("out1", "Temperatur", "Temperatur");
 
-#define MQTT_CLIENT              "wohnzimmernode"
-#define MQTT_TOPICP2             "wohnzimmernode"
+//#define MQTT_CLIENT              "wohnzimmernode"
+//#define MQTT_TOPICP2             "wohnzimmernode"
 
-#define RF24GW_HUB_SERVER        "rpi1.fritz.box"
-#define RF24GW_NO                103
-#define DO_LOG_RF24              true
+//#define RF24GW_HUB_SERVER        "rpi1.fritz.box"
+//#define RF24GW_NO                103
+//#define DO_LOG_RF24              true
 
 #else
 #error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
@@ -301,6 +301,8 @@ RF24 Gateway:
 #define DEBUG_SERIAL_MQTT
 #define MAGICNO                 0
 #define DO_LOG_SYSTEM           true
+#define USE_SENSOR_DUMMY
+#include "sensor_dummy.h"
 
 // Festlegung für den ESP32S3
 #ifdef CONFIG_IDF_TARGET_ESP32S3
@@ -316,7 +318,7 @@ RF24 Gateway:
 #include "switch_onoff.h"
 #define LED_BUILTIN             2
 #define MODULE1_DEFINITION      Switch_OnOff module1;
-#define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "interne LED", "int_led", false, true, false, LED_BUILTIN, false);
+#define MODULE1_BEGIN_STATEMENT module1.begin("int_led", "interne LED", false, true, false, LED_BUILTIN, false);
 #endif //CONFIG_IDF_TARGET_ESP32
 
 // Festlegung für einen ESP8266
@@ -326,6 +328,15 @@ RF24 Gateway:
 #define MODULE1_DEFINITION      Switch_OnOff module1;
 #define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "interne LED", "int_led", false, false, false, LED_BUILTIN, false);
 #endif //CONFIG_IDF_TARGET_ESP8266
+
+#define MODULE2_DEFINITION      Sensor_Dummy module2;
+#define MODULE2_BEGIN_STATEMENT module2.begin("sens_dummy1", "Dummy Sensor", 17.8);
+
+#define MODULE3_DEFINITION      Sensor_Dummy module3;
+#define MODULE3_BEGIN_STATEMENT module3.begin("sens_dummy2", "Dummy Sensor", 32.1);
+
+#define MODULE4_DEFINITION      Sensor_Dummy module4;
+#define MODULE4_BEGIN_STATEMENT module4.begin("sens_dummy3", "Dummy Sensor", 89.2);
 
 #else
 #error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
@@ -424,7 +435,7 @@ RF24 Gateway:
 #define USE_SENSOR_BOSCH
 #include "sensor_bosch.h"
 
-#define MAGICNO                  0
+#define MAGICNO                  94
 #define DEBUG_SERIAL_MODULE
 #define DEBUG_SERIAL_WEB
 
@@ -432,18 +443,18 @@ RF24 Gateway:
 #define HOST_DISCRIPTION         "Ein Bosch Sensor Testnode mit RF24 Gatway"
 
 #define MODULE1_DEFINITION       Sensor_Bosch module1;
-#define MODULE1_BEGIN_STATEMENT  module1.begin("out1","Temperatur","Temperatur","out2","Luftdruck","Luftdruck","out3","Luftfeuchte","Luftfeuchte");
+#define MODULE1_BEGIN_STATEMENT  module1.begin("temperatur","Temperatur","luftdruck","Luftdruck","luftfeuchte","Luftfeuchte");
 
 #define MODULE2_DEFINITION       Switch_OnOff module2;
-#define MODULE2_BEGIN_STATEMENT  module2.begin("sw1", "interne LED", "led1", "led1", false, false, false, 2, false);
+#define MODULE2_BEGIN_STATEMENT  module2.begin("led1", "interne LED", false, false, false, 2, true);
 
 #define MODULE3_DEFINITION       Switch_OnOff module3;
-#define MODULE3_BEGIN_STATEMENT  module3.begin("sw2", "zweite LED", "led2", "led2", false, false, true, 0, false);
+#define MODULE3_BEGIN_STATEMENT  module3.begin("led2", "zweite LED", false, false, false, 0, true);
 
-#define MQTT_CLIENT              "BoschNode"
+//#define MQTT_CLIENT              "BoschNode"
 
-#define RF24GW_HUB_SERVER        "rpi1.fritz.box"
-#define RF24GW_NO                198
+//#define RF24GW_HUB_SERVER        "rpi1.fritz.box"
+//#define RF24GW_NO                198
 
 #define DO_LOG_CRITICAL          true
 #define DO_LOG_RF24              true
@@ -496,19 +507,19 @@ RF24 Gateway:
 #define DO_LOG_SYSTEM            true
 
 #define MODULE1_DEFINITION      Switch_OnOff module1;
-#define MODULE1_BEGIN_STATEMENT module1.begin("sw1", "LED int.", "int_led", false, false, true, WITTY_LED_PIN, true);
+#define MODULE1_BEGIN_STATEMENT module1.begin("int_led", "LED int.", false, false, true, WITTY_LED_PIN, true);
 
 #define MODULE2_DEFINITION      Switch_OnOff module2;
-#define MODULE2_BEGIN_STATEMENT module2.begin("sw2", "RGB rt", "rot", false, true, false, WITTY_RGB_RT, 100, 100, 1, "Rot Helligkeit", "rot_sl", true);
+#define MODULE2_BEGIN_STATEMENT module2.begin("rot", "RGB rt", false, true, false, WITTY_RGB_RT, 100, 100, 1, "Rot Helligkeit", "rot_sl", true);
 
 #define MODULE3_DEFINITION      Switch_OnOff module3;
-#define MODULE3_BEGIN_STATEMENT module3.begin("sw3", "RGB gn", "gruen", false, true, false, WITTY_RGB_GN, 100, 100, 2, "Grün Helligkeit", "gruen_sl", true);
+#define MODULE3_BEGIN_STATEMENT module3.begin("gruen", "RGB gn", false, true, false, WITTY_RGB_GN, 100, 100, 2, "Grün Helligkeit", "gruen_sl", true);
 
 #define MODULE4_DEFINITION      Switch_OnOff module4;
-#define MODULE4_BEGIN_STATEMENT module4.begin("sw4", "RGB bl", "blau", false, true, false, WITTY_RGB_BL, 100, 100, 3, "Blau Helligkeit", "blau_sl", true);
+#define MODULE4_BEGIN_STATEMENT module4.begin("blau", "RGB bl", false, true, false, WITTY_RGB_BL, 100, 100, 3, "Blau Helligkeit", "blau_sl", true);
 
 #define MODULE5_DEFINITION      Sensor_LDR module5;
-#define MODULE5_BEGIN_STATEMENT module5.begin("out1", "LDR", "ldr");
+#define MODULE5_BEGIN_STATEMENT module5.begin("ldr", "LDR");
 
 #else
 #error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
@@ -604,7 +615,7 @@ RF24 Gateway:
 
 #include "actor_matrix_uhr.h"
 #define MODULE1_DEFINITION       Actor_Matrix_Uhr module1;
-#define MODULE1_BEGIN_STATEMENT  module1.begin("sw1", "Anzeige", "display", true, true, true, 3, 1, "Helligkeit", "intensity");
+#define MODULE1_BEGIN_STATEMENT  module1.begin("display", "Anzeige", true, true, true, 3, 1, "Helligkeit", "intensity");
 
 #define DO_LOG_WEB               true
 #define DO_LOG_MODULE            true

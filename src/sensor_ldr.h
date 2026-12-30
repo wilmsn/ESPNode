@@ -20,11 +20,10 @@ class Sensor_LDR : public Base_Generic {
 public:
     /**
      * @brief Die normale Initialisierung aus Sensor_Generic erweitert um eine Messung des LDR damit dieser sofort nach dem Start verfügbar ist.
-     * @param _html_place Der Einbauort des Messwertes 
-     * @param _label Der Bezeichner des Messwertes
      * @param _keyword Das Schlüsselwort auf das dieser Sensor reagiert
+     * @param _label Der Bezeichner des Messwertes
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword);
+    void begin(const char* _keyword, const char* _html_label);
 
     /**
      * @brief Die loop Funktion wird gegelmäßig vom Hauptprogramm aufgerufen

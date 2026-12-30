@@ -180,12 +180,12 @@ void send_mqtt_tele() {
       tmpstr += String(",\"MAC\":\"") + WiFi.macAddress() + String("\"");
       tmpstr += String(",\"SubNetMask\":\"") + WiFi.subnetMask().toString() + String("\"");
 
-#if defined(MQTT)  
+#if defined(MQTT_ENABLED)  
       tmpstr += String(",\"mqttserver\":\"") + mqtt_server + String("\"");
       tmpstr += String(",\"mqttclient\":\"") + mqtt_client + String("\"");
       tmpstr += String(",\"mqtttopicp2\":\"") + mqtt_topic_part2 + String("\"");
 #endif
-#if defined(RF24GW)  
+#if defined(RF24GW_ENABLED)  
       tmpstr += String(",\"RF24HUB-Server\":\"") + String(RF24GW_HUB_SERVER) + String("\""); 
       tmpstr += String(",\"RF24HUB-Port\":") + String(RF24GW_HUB_UDP_PORTNO);
       tmpstr += String(",\"RF24GW-Port\":") + String(RF24GW_GW_UDP_PORTNO);

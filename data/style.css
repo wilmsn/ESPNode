@@ -220,7 +220,7 @@ body {
 
 .sw_prg_bar {
   height: 100%;
-  background-color: var(--accent-green);
+  background-color: var(--but-border);
   transition: width 0.5s ease;
 }
 
@@ -584,6 +584,43 @@ body.light-mode .tab_head {
 .bg_yl {
   background: var(--accent-yellow);
   color: #0f172a;
+}
+
+/* Dynamische Schalter- & Sensor-Container bündig ausrichten */
+#switches_container,
+#sensors_container {
+  width: 100%;
+}
+
+#switches_container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+}
+
+#switches_container > .card {
+  width: 100%;
+}
+
+#switches_container > .card .button {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#switches_container > .card .custom-select {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+#switches_container .sw_prg_box {
+  height: 6px;
+  border-radius: 3px;
+  border: none;
+  background-color: rgba(148, 163, 184, 0.3);
+  margin-top: 4px;
 }
 
 /* Footer */

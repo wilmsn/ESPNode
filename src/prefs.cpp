@@ -12,7 +12,7 @@ void prefs_init() {
   do_log_system   = DO_LOG_SYSTEM;
   do_log_critical = DO_LOG_CRITICAL;
 #if defined(MQTT_ENABLED)
-  do_mqtt      = MQTT;
+  do_mqtt      = MQTT_ACTIVE;
   mqtt_server  = MQTT_SERVER;
   mqtt_client  = MQTT_CLIENT;
   mqtt_topic_part2 = MQTT_TOPICP2;

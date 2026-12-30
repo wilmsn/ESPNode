@@ -14,9 +14,9 @@
 // Achtung: Es darf nur ein Node ausgewählt werden!
 //#define NODEMINIMAL         // Test eines Updatenodes
 //#define NODESIMPLE
-#define NODESIMPLESLIDER
+//#define NODESIMPLESLIDER
 //#define NODE18B20
-//#define NODEBOSCH
+#define NODEBOSCH
 //#define WITTYNODE
 //#define ESP32S3_NODE
 //#define NODE_DISPLAYTEST
@@ -46,12 +46,40 @@
 // enter your time zone (https://remotemonitoringsystems.ca/time-zone-abbreviations.php)
 
 // MQTT Default Configuration
-#define DEFAULT_MQTT_SERVER                    "rpi1.fritz.box"
+#ifdef MQTT_CLIENT
+#define MQTT_ENABLED
+
+#ifndef MQTT_ACTIVE
+#define MQTT_ACTIVE                 true
+#endif //MQTT_ACTIVE
+
+#ifndef MQTT_SERVER
+#define MQTT_SERVER                 "rpi1.fritz.box"
+#endif //MQTT_SERVER
+
+#endif //MQTT_CLIENT
 
 // RF24 Default Configuration
-#define DEFAULT_RF24GW_HUB_SERVER              "rpi1.fritz.box"
-#define DEFAULT_RF24GW_HUB_UDP_PORTNO          7004
-#define DEFAULT_RF24GW_GW_UDP_PORTNO           7003
+#ifdef RF24GW_NO
+#define RF24GW_ENABLED
+
+#ifndef RF24GW_ACTIVE
+#define RF24GW_ACTIVE                true
+#endif //RF24GW_ACTIVE
+
+#ifndef RF24GW_HUB_SERVER
+#define RF24GW_HUB_SERVER            "rpi1.fritz.box"
+#endif //RF24GW_HUB_SERVER
+
+#ifndef RF24GW_HUB_UDP_PORTNO
+#define RF24GW_HUB_UDP_PORTNO        7004
+#endif //RF24GW_HUB_UDP_PORTNO
+
+#ifndef RF24GW_GW_UDP_PORTNO
+#define RF24GW_GW_UDP_PORTNO         7003
+#endif //RF24GW_GW_UDP_PORTNO
+
+#endif //RF24GW_NO
 
 //---------------------------
 // Ab hier werden Abhängigkeiten gesetzt. Normalerweise sollte ab hier nichts editiert werden, es sei denn....
@@ -302,6 +330,12 @@
 #endif // ESP82666
 
 #ifdef CONFIG_IDF_TARGET_ESP32
+#ifndef RESET_PIN
+///Anschlusspin für den Reset Pin des Funkmodules
+#define RESET_PIN                      0
+#define USE_RESET_PIN                   true
+#endif // RESET_PIN
+
 #ifdef RF24GW
 #warning "ESP32 Node - Achtung: Die Pinbelegung für die RF24 Hardware muss geändert werden !!!!!"
 // Einstellungen für das RF24 Funkmodul auf dem ESP32

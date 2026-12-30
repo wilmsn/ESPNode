@@ -3,10 +3,10 @@
 #include "common.h"
 #include "actor_ledmatrix.h"
 
-void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const char* _keyword,
+void Actor_LEDMatrix::begin(const char* _keyword, const char* _label,
                bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, 
                const char* _slider_label, const char* _slider_keyword) {
-  Switch_OnOff::begin(_html_place, _label, _keyword, 
+  Switch_OnOff::begin(_keyword, _label, 
                       _start_value, _on_value, _is_state, _slider_val, 15, 1, 
                       _slider_label, _slider_keyword, false);
   matrix = new LED_Matrix(LEDMATRIX_DIN, LEDMATRIX_CLK, LEDMATRIX_CS, LEDMATRIX_DEVICES_X, LEDMATRIX_DEVICES_Y);
@@ -24,7 +24,7 @@ void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const c
   delay(1000);
   matrix->clear();
   matrix->display();
-  if (get_switch_val()) {
+  if (this->switch_is_on) {
     matrix->on();
   } else {
     matrix->off();
@@ -34,11 +34,11 @@ void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const c
   mqtt_info_set = false; 
 }
 
-void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const char* _keyword,
+void Actor_LEDMatrix::begin(const char* _keyword, const char* _label,
                bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, uint8_t _slider_no, 
                const char* _slider_label, const char* _slider_keyword,
                const char* _mqtt_line, const char* _mqtt_graph, bool _show_diagramm) {
-  Switch_OnOff::begin(_html_place, _label, _keyword, 
+  Switch_OnOff::begin(_keyword, _label, 
                       _start_value, _on_value, _is_state, _slider_val, 15, _slider_no, 
                       _slider_label, _slider_keyword, _show_diagramm);
   mqtt_line = _mqtt_line;
@@ -58,7 +58,7 @@ void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const c
   delay(1000);
   matrix->clear();
   matrix->display();
-  if (get_switch_val()) {
+  if (switch_is_on) {
     matrix->on();
   } else {
     matrix->off();
@@ -71,12 +71,12 @@ void Actor_LEDMatrix::begin(const char* _html_place, const char* _label, const c
 bool Actor_LEDMatrix::set(const String& _cmnd, const String& _val) {
   bool retval = false;
   if (Switch_OnOff::set(_cmnd, _val)) {
-    if (get_switch_val()) {
+    if (this->switch_is_on) {
         matrix->on();
     } else {
         matrix->off();
     }
-    matrix->setIntensity(get_slider_val());
+    matrix->setIntensity(this->slider_value);
     retval = true;
   } else {
     if ( _cmnd == mqtt_line ) {
@@ -111,7 +111,7 @@ void Actor_LEDMatrix::html_init(String& _html_init) {
 }
 
 void Actor_LEDMatrix::html_update(String& _html_update) {
-  _html_update += String("\"") + this->html_place + String("\":") + String(switch_is_on?"1":"0") + 
+  _html_update += String("\"") + this->keyword + String("\":") + String(switch_is_on?"1":"0") + 
                   String(",\"slider") + String(slider_no) + String("val\":\"") + String(slider_value) + 
                   String("\"") + String(",\"matrix\":\"");
   getMatrixFB(_html_update);

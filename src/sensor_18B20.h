@@ -16,11 +16,10 @@ public:
     /**
      * @brief Initialisierung des Sensorobjektes. 
      * Achtung: Der Port wird über die Precompilerdirektive ONEWIREBUS gesetzt.
-     * @param _html_place Der Einbauort der HTML Seite
-     * @param _html_label Ein Bezeichner für den Messwert
      * @param _keyword Der MQTT Bezeichner für den Messwert
+     * @param _html_label Ein Bezeichner für den Messwert
      */
-    void begin(const char* _html_place, const char* _html_label, const char* _keyword);
+    void begin(const char* _keyword, const char* _html_label);
 
     /**
      * @brief Die loop Funktion wird gegelmäßig vom Hauptprogramm aufgerufen

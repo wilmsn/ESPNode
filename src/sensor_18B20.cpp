@@ -3,9 +3,8 @@
 #include "common.h"
 #include "sensor_18B20.h"
 
-void Sensor_18B20::begin(const char* _html_place, const char* _html_label, const char* _keyword) {
+void Sensor_18B20::begin(const char* _keyword, const char* _html_label) {
   this->html_label = _html_label;
-  this->html_place = _html_place;
   this->keyword = _keyword;
   this->oneWire = new OneWire(ONEWIREBUS);
   this->sensor = new DallasTemperature(this->oneWire);
@@ -30,11 +29,11 @@ void Sensor_18B20::start_measure(time_t now) {
 }
 
 void Sensor_18B20::html_init(String& _html_init) {
-  _html_init += String("\"") + this->html_place + String("\":\"") + this->html_label + String(": ") + this->tempC + String(" °C\"");
+  _html_init += String("\"") + this->keyword + String("\":\"") + this->html_label + String(": ") + this->tempC + String(" °C\"");
 }
 
 void Sensor_18B20::html_update(String& _html_update) {
-  _html_update += String("\"") + this->html_place + String("\":\"") + this->html_label + String(": ") + this->tempC + String(" °C\"");
+  _html_update += String("\"") + this->keyword + String("\":\"") + this->html_label + String(": ") + this->tempC + String(" °C\"");
 }
 
 void Sensor_18B20::html_info(String& _html_info) {
@@ -52,7 +51,7 @@ void Sensor_18B20::html_info(String& _html_info) {
 }
 
 void Sensor_18B20::mqtt_stat(String& _mqtt_stat) {
-  _mqtt_stat += String("\"") + this->html_place + String("\":\"") + this->html_label + String(": ") + this->tempC + String(" °C\"");
+  _mqtt_stat += String("\"") + this->keyword + String("\":\"") + this->html_label + String(": ") + this->tempC + String(" °C\"");
 }
 
 void Sensor_18B20::mqtt_info(String& _mqtt_info) {
