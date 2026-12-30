@@ -42,7 +42,7 @@ void load_prefs() {
   magicno = preferences.getUShort("magicno", 0);
   wifi_ssid = preferences.getString("wifi_ssid");
   wifi_pass = preferences.getString("wifi_pass");
-  loop_time_alarm = preferences.getUInt("loop_time_alarm", LOOP_TIME_ALARM);
+  loop_alarmtime = preferences.getUInt("loop_alarmtime", LOOP_ALARMTIME);
   do_log_module   = preferences.getBool("do_log_module", DO_LOG_MODULE);
   do_log_web      = preferences.getBool("do_log_web", DO_LOG_WEB);
   do_log_system   = preferences.getBool("do_log_system", DO_LOG_SYSTEM);
@@ -73,7 +73,7 @@ void store_prefs() {
   preferences.putUShort("magicno", MAGICNO);
   preferences.putString("wifi_ssid", wifi_ssid); 
   preferences.putString("wifi_pass", wifi_pass);
-  preferences.putUInt("loop_time_alarm", loop_time_alarm);
+  preferences.putUInt("loop_alarmtime", loop_alarmtime);
   preferences.putBool("do_log_module", do_log_module);
   preferences.putBool("do_log_web", do_log_web);
   preferences.putBool("do_log_system", do_log_system);

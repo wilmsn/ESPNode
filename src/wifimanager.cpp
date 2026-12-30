@@ -515,12 +515,12 @@ void prozess_sysinfo() {
                String("\"tab_head_network\":\"Network\"") + 
                String(",\"tab_line1_network\":\"IP:#") + WiFi.localIP().toString() + String("\"") +
                String(",\"tab_line2_network\":\"Mask:#") + WiFi.subnetMask().toString() + String("\"") +
-               String(",\"tab_line5_network\":\"MAC:#") + WiFi.macAddress() + String("\"") +
-               String(",\"tab_line1_network\":\"GW-IP:#") + WiFi.gatewayIP().toString() + String("\"") +
-               String(",\"tab_line2_network\":\"DNS-IP:#") + WiFi.dnsIP().toString() + String("\"") +
-               String(",\"tab_line3_network\":\"SSID:#") + WiFi.SSID() + String("<br>(") + String(rssi) + String(" dBm / ") + String(rssi_quality) + String(" %)\"") +
-               String(",\"tab_line4_network\":\"Channel:#") + String(WiFi.channel()) + String("\"") +
-               String(",\"tab_line5_network\":\"BSSID:#") + WiFi.BSSIDstr() + String("\"") +
+               String(",\"tab_line3_network\":\"MAC:#") + WiFi.macAddress() + String("\"") +
+               String(",\"tab_line4_network\":\"GW-IP:#") + WiFi.gatewayIP().toString() + String("\"") +
+               String(",\"tab_line5_network\":\"DNS-IP:#") + WiFi.dnsIP().toString() + String("\"") +
+               String(",\"tab_line6_network\":\"SSID:#") + WiFi.SSID() + String("<br>(") + String(rssi) + String(" dBm / ") + String(rssi_quality) + String(" %)\"") +
+               String(",\"tab_line7_network\":\"Channel:#") + String(WiFi.channel()) + String("\"") +
+               String(",\"tab_line8_network\":\"BSSID:#") + WiFi.BSSIDstr() + String("\"") +
 
                String(",\"tab_head_buildsys\":\"Build System\"") + 
 #ifdef ESP32

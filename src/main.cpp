@@ -47,13 +47,14 @@ unsigned long mqtt_last_tele = 0;
 /// @brief Startzeitpunkt des Messvorgangs
 //unsigned long measure_starttime = 0;
 /// @brief
-unsigned long loop_starttime = 0;
-/// @brief
 unsigned long wifi_ap_starttime = 0;
 int lastMinute = 0;
 int lastHour = 0;
 int lastDay  = 0;
-unsigned long loop_time_alarm;
+unsigned long loop_alarmtime   = LOOP_ALARMTIME; // 500 ms Loopzeit, wenn die Loopzeit länger ist wird eine Warnung ausgegeben
+unsigned long rf24_alarmtime   = 200;
+unsigned long mqtt_alarmtime   = 200;
+unsigned long module_alarmtime = 200;
 
 /// @brief Ein Array of Char für Messages.
 char mymsg[30];
@@ -415,86 +416,136 @@ void setup() {
  * Main Loop
 *************************************************/
 void loop() {
-  if ( rebootflag ) {
+  const unsigned long totalStart = millis();
+
+  if (rebootflag) {
     preferences.end();
-    write2log(LOG_CRITICAL,1,"Reboot Flag gesetzt => reboot");
+    write2log(LOG_CRITICAL, 1, "Reboot Flag gesetzt => reboot");
     yield();
     delay(2000);
     yield();
     ESP.restart();
   }
+
   time(&now);
   localtime_r(&now, &timeinfo);
   wifiManager_loop(now);
-  if ( ! isAPMode) {
-    loop_starttime = millis();
+
+  if (!isAPMode) {
+    unsigned long stepStart;
+    unsigned long elapsed;
+
 #if defined(RF24GW)
+    stepStart = millis();
     rf24gw_loop();
+    elapsed = millis() - stepStart;
     yield();
-    if ((millis() - loop_starttime) > loop_time_alarm) {
-      snprintf(mymsg,29,"Looptime RF24GW: %d",(int)(millis() - loop_starttime));
-      write2log(LOG_CRITICAL,1,mymsg);
+    if (elapsed > rf24_alarmtime) {
+      snprintf(mymsg, sizeof(mymsg), "Looptime RF24GW: %lu", elapsed);
+      write2log(LOG_CRITICAL, 1, mymsg);
     }
 #endif
+
 #if defined(MQTT)
+    stepStart = millis();
     mqtt_loop(now);
+    elapsed = millis() - stepStart;
     yield();
-    if ((millis() - loop_starttime) > loop_time_alarm) {
-      snprintf(mymsg,29,"Looptime MQTT: %d",(int)(millis() - loop_starttime));
-      write2log(LOG_CRITICAL,1,mymsg);
+    if (elapsed > mqtt_alarmtime) {
+      snprintf(mymsg, sizeof(mymsg), "Looptime MQTT: %lu", elapsed);
+      write2log(LOG_CRITICAL, 1, mymsg);
     }
 #endif
+
 #if defined(MODULE1)
+    stepStart = millis();
     module1.loop(now);
+    elapsed = millis() - stepStart;
     yield();
-#endif
-#if defined(MODULE2)
-    module2.loop(now);
-    yield();
-#endif
-#if defined(MODULE3)
-    module3.loop(now);
-    yield();
-#endif
-#if defined(MODULE4)
-    module4.loop(now);
-    yield();
-#endif
-#if defined(MODULE5)
-    module5.loop(now);
-    yield();
-#endif
-#if defined(MODULE6)
-    module6.loop(now);
-    yield();
-#endif
-    yield();
-    if ((millis() - loop_starttime) > loop_time_alarm) {
-      snprintf(mymsg,29,"Looptime Stat: %d",(int)(millis() - loop_starttime));
-      write2log(LOG_CRITICAL,1,mymsg);
+    if (elapsed > module_alarmtime) {
+      snprintf(mymsg, sizeof(mymsg), "Looptime MODULE1: %lu", elapsed);
+      write2log(LOG_CRITICAL, 1, mymsg);
     }
-// Dinge die jede Minute erledigt werden sollen
+#endif
+
+#if defined(MODULE2)
+    stepStart = millis();
+    module2.loop(now);
+    elapsed = millis() - stepStart;
+    yield();
+    if (elapsed > module_alarmtime) {
+      snprintf(mymsg, sizeof(mymsg), "Looptime MODULE2: %lu", elapsed);
+      write2log(LOG_CRITICAL, 1, mymsg);
+    }
+#endif
+
+#if defined(MODULE3)
+    stepStart = millis();
+    module3.loop(now);
+    elapsed = millis() - stepStart;
+    yield();
+    if (elapsed > module_alarmtime) {
+      snprintf(mymsg, sizeof(mymsg), "Looptime MODULE3: %lu", elapsed);
+      write2log(LOG_CRITICAL, 1, mymsg);
+    }
+#endif
+
+#if defined(MODULE4)
+    stepStart = millis();
+    module4.loop(now);
+    elapsed = millis() - stepStart;
+    yield();
+    if (elapsed > module_alarmtime) {
+      snprintf(mymsg, sizeof(mymsg), "Looptime MODULE4: %lu", elapsed);
+      write2log(LOG_CRITICAL, 1, mymsg);
+    }
+#endif
+
+#if defined(MODULE5)
+    stepStart = millis();
+    module5.loop(now);
+    elapsed = millis() - stepStart;
+    yield();
+    if (elapsed > module_alarmtime) {
+      snprintf(mymsg, sizeof(mymsg), "Looptime MODULE5: %lu", elapsed);
+      write2log(LOG_CRITICAL, 1, mymsg);
+    }
+#endif
+
+#if defined(MODULE6)
+    stepStart = millis();
+    module6.loop(now);
+    elapsed = millis() - stepStart;
+    yield();
+    if (elapsed > module_alarmtime) {
+      snprintf(mymsg, sizeof(mymsg), "Looptime MODULE6: %lu", elapsed);
+      write2log(LOG_CRITICAL, 1, mymsg);
+    }
+#endif
+
+    yield();
+
+    // Dinge die jede Minute erledigt werden sollen
     if (timeinfo.tm_min != lastMinute) {
       minutes++;
       lastMinute = timeinfo.tm_min;
       uptime.update();
-// Als Heartbeat wird die aktuelle Uhrzeit jede Minute ausgegeben. Damit kann man erkennen ob der Node noch läuft.
 #ifdef DEBUG_SERIAL
-      Serial.printf("Heartbeat: %02d:%02d:%02d\n",timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+      Serial.printf("Heartbeat: %02d:%02d:%02d\n", timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
 #endif
     }
-// Dinge die stündlich erledigt werden sollen
-    if ( lastHour != timeinfo.tm_hour ) {
-    //  getNTPtime(10);
+
+    // Dinge die stündlich erledigt werden sollen
+    if (lastHour != timeinfo.tm_hour) {
       uint32_t free;
       uint32_t max;
       uint8_t frag;
       rssi = WiFi.RSSI();
       rssi_quality = 0;
-      if ( rssi > -50) {
+      if (rssi > -50) {
         rssi_quality = 100;
       } else {
-        if ( rssi > -100 ) {
+        if (rssi > -100) {
           rssi_quality = 2 * (rssi + 100);
         } else {
           rssi_quality = 0;
@@ -508,19 +559,25 @@ void loop() {
       ESP.getHeapStats(&free, &max, &frag);
 #endif
       String tmp_str;
-      tmp_str = String("Wifi: ") + WiFi.SSID() + String("/") + String(WiFi.channel()) + String("/") + 
+      tmp_str = String("Wifi: ") + WiFi.SSID() + String("/") + String(WiFi.channel()) + String("/") +
                 String(WiFi.RSSI()) + String("; Mem: ") + String(free) + String("(") + String(max) + String("/") +
                 String(frag) + String(")");
-      write2log(LOG_CRITICAL,1,tmp_str.c_str());
+      write2log(LOG_CRITICAL, 1, tmp_str.c_str());
       uptime.update();
       lastHour = timeinfo.tm_hour;
     }
-// Dinge die täglich erledigt werden sollen
+
+    // Dinge die täglich erledigt werden sollen
     yield();
-    if ( lastDay != timeinfo.tm_mday ) {
-//      setupTime();
-      write2log(LOG_DAYBREAK,0);
+    if (lastDay != timeinfo.tm_mday) {
+      write2log(LOG_DAYBREAK, 0);
       lastDay = timeinfo.tm_mday;
     }
+  }
+
+  const unsigned long totalElapsed = millis() - totalStart;
+  if (totalElapsed > loop_alarmtime) {
+    snprintf(mymsg, sizeof(mymsg), "Looptime Total: %lu", totalElapsed);
+    write2log(LOG_CRITICAL, 1, mymsg);
   }
 }

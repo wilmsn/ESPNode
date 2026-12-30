@@ -304,10 +304,10 @@
 #define TELEINTERVAL                 1200
 #endif //TELEINTERVAL
 
-/// Loop Time Alarm
+/// Loop Alarmtime
 /// Definiert das Zeitintervall (in Millisekunden) für einen Loop Durchgang das nicht überschritten werden sollte.
-/// Bei Überschreitung erfolgt ein Eintrag in die Datei Debugfile.txt (falls aktiviert)
-#define LOOP_TIME_ALARM              1000
+/// Bei Überschreitung erfolgt ein Eintrag in die Datei Debugfile.txt (falls aktiviert) und auf der Konsole
+#define LOOP_ALARMTIME              500
 
 #define DEBUGFILE                    "/debugfile.txt"
 

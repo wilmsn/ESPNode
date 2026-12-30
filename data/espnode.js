@@ -1,26 +1,21 @@
 var title = "Hauptmenü";
-var htmlversion = "2.0.00.c (Dec 29 2026)";
+var htmlversion = "2.0.00.b (Dec 28 2026)";
 var ledmatrix_active = 0;
-var mqtt_active = 0;
-var rf24gw_active = 0;
 var ledmatrix_x = 8;
 var ledmatrix_y = 8;
 var gateway = `ws://${window.location.hostname}/ws`;
 var websocket;
-var temp;
 var mqtt_active_old, mqttserver_old, mqttclient_old, mqtttopicp2_old;
 var log_module_old, log_web_old, log_system_old, log_critical_old, log_mqtt_old;
 var rf24hubname_old, rf24hubport_old, rf24gw_active_old, rf24gwno_old, rf24gwport_old, log_rf24_old;
 var tab_active;
-var show_logs = 0;
 var audio_apps = 0;
-const logs = new Array();
-const stats = new Array();
+const logs = Array.of();
+const stats = Array.of();
 
 const switchRegistry = new Map();
 const sensorRegistry = new Map();
 const textRegistry = new Map();
-
 let diaTooltipState = null;
 let diaTooltipTimer = null;
 
@@ -50,7 +45,7 @@ function onOpen(event) {
   }
 }
 
-function onClose(event) {
+function onClose() {
   console.log("Connection closed");
 }
 
@@ -121,7 +116,7 @@ function do_cmd(cmd, attr) {
 }
 
 function setActiveTab(activeNum) {
-  new Array(1, 2, 3).forEach((num) => {
+  Array.of(1, 2, 3).forEach((num) => {
     const tab = document.getElementById(`console_tab${num}`);
     if (tab) {
       tab.classList.toggle("tab_active", num === activeNum);
@@ -142,7 +137,6 @@ const formatMinutes = (mins) => {
   const rest = m % 60;
   return rest > 0 ? `${h} h ${rest} min` : `${h} h`;
 };
-
 function ensureSwitchCard(swName) {
   const container = document.getElementById("switches_container");
   if (!container) return null;
@@ -160,14 +154,12 @@ function ensureSwitchCard(swName) {
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
   toggleBtn.className = "button";
-  toggleBtn.style.flex = "1";
 
   const modeSelect = document.createElement("select");
   modeSelect.className = "custom-select";
-  modeSelect.style.width = "auto";
   modeSelect.setAttribute("aria-label", "Einschaltdauer");
 
-  new Array(
+  Array.of(
     { value: "1", text: "Dauerhaft" },
     { value: "1h", text: "1 Stunde" },
     { value: "2h", text: "2 Stunden" },
@@ -227,8 +219,22 @@ function ensureSwitchCard(swName) {
   container.appendChild(card);
 
   entry = {
-    name: swName, label: swName, val: 0, dia: "", slider: null,
-    el: { card, toggleBtn, modeSelect, timerInfo, timerText, timerBarFill, sliderWrap, sliderLabelEl, sliderInput }
+    name: swName,
+    label: swName,
+    val: 0,
+    dia: "",
+    slider: null,
+    el: {
+      card,
+      toggleBtn,
+      modeSelect,
+      timerInfo,
+      timerText,
+      timerBarFill,
+      sliderWrap,
+      sliderLabelEl,
+      sliderInput
+    }
   };
   switchRegistry.set(swName, entry);
   return entry;
@@ -248,10 +254,9 @@ function handleNamedSwitches(swMap) {
 
     if (cfg.val !== undefined) {
       entry.val = Number(cfg.val) ? 1 : 0;
-      const isOn = entry.val === 1;
-      setButtonState(entry.el.toggleBtn, isOn);
-      entry.el.toggleBtn.textContent = `${entry.label}: ${isOn ? "ein" : "aus"}`;
-      entry.el.modeSelect.classList.toggle("hidden", isOn);
+      setButtonState(entry.el.toggleBtn, entry.val === 1);
+      entry.el.toggleBtn.textContent = `${entry.label}: ${entry.val ? "ein" : "aus"}`;
+      entry.el.modeSelect.classList.toggle("hidden", entry.val === 1);
     }
 
     if (cfg.timer !== undefined || cfg.progress !== undefined) {
@@ -402,13 +407,12 @@ function handleNamedTexts(textMap) {
     container.classList.toggle("hidden", !hasVisibleRow);
   }
 }
-
 function prozessJS(key, val) {
   const $ = (id) => document.getElementById(id);
   const setHtml = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
   const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
   const setChecked = (id, state) => { const el = $(id); if (el) el.checked = state; };
-  const setCss = (id, prop, v) => { const el = $(id); if (el) el.style.setProperty(prop, v); };
+  const setCss = (id, prop, v) => { const el = $(id); if (el) el.style[prop] = v; };
 
   const updateAudioMsg = (num, v, fontSize = null) => {
     if (v === "") {
@@ -416,7 +420,7 @@ function prozessJS(key, val) {
     } else {
       show(`audiomsg${num}div`);
       setHtml(`audiomsg${num}`, v);
-      if (fontSize) setCss(`audiomsg${num}`, "font-size", fontSize);
+      if (fontSize) setCss(`audiomsg${num}`, "fontSize", fontSize);
     }
   };
 
@@ -516,60 +520,55 @@ function prozessJS(key, val) {
     }
     case "audio_media_add_album": {
       const AlbumData = val.split("#");
-      const aKind = AlbumData.at(0);
-      const aDir = AlbumData.at(1);
-      const aFile = AlbumData.at(2);
-      const aTitle = AlbumData.at(3);
-      const fontSize = aTitle.length > 40 ? "14px" : "16px";
-      if (aKind === "A") {
+      const fontSize = AlbumData[3].length > 40 ? "14px" : "16px";
+      if (AlbumData[0] === "A") {
         const albenEl = $("audio_media_alben");
         if (albenEl) {
           albenEl.insertAdjacentHTML(
             "beforeend",
-            `<hr><img id='mp_album${aDir}_play' src='play.png' height='50px' width='50px'>` +
-            `<img id='mp_album${aDir}_img' src='dir_close.png' height='50px' width='50px'>` +
-            `<div style='width: 200px; height: 50px; float: right; font-size: ${fontSize};'>${aTitle}</div>` +
-            `<div id='mp_album${aDir}' class='hidden'></div>`
+            `<hr><img id='mp_album${AlbumData[1]}_play' src='play.png' height='50px' width='50px'>` +
+            `<img id='mp_album${AlbumData[1]}_img' src='dir_close.png' height='50px' width='50px'>` +
+            `<div style='width: 200px; height: 50px; float: right; font-size: ${fontSize};'>${AlbumData[3]}</div>` +
+            `<div id='mp_album${AlbumData[1]}' class='hidden'></div>`
           );
         }
-        $(`mp_album${aDir}_img`)?.addEventListener("click", () => {
-          const albumContainer = $(`mp_album${aDir}`);
-          const img = $(`mp_album${aDir}_img`);
-          const playImg = $(`mp_album${aDir}_play`);
+        $(`mp_album${AlbumData[1]}_img`)?.addEventListener("click", () => {
+          const albumContainer = $(`mp_album${AlbumData[1]}`);
+          const img = $(`mp_album${AlbumData[1]}_img`);
+          const playImg = $(`mp_album${AlbumData[1]}_play`);
           if (albumContainer && albumContainer.classList.contains("hidden")) {
             if (img) img.src = "dir_open.png";
-            show(`mp_album${aDir}`);
+            show(`mp_album${AlbumData[1]}`);
             if (playImg) playImg.src = "leer.png";
-            do_cmd("audio_media_get_songs", aDir);
+            do_cmd("audio_media_get_songs", AlbumData[1]);
           } else if (albumContainer) {
             if (img) img.src = "dir_close.png";
-            hide(`mp_album${aDir}`);
+            hide(`mp_album${AlbumData[1]}`);
             if (playImg) playImg.src = "play.png";
           }
         });
-        $(`mp_album${aDir}_play`)?.addEventListener("click", () => {
-          alert(`Album: Play_Song: ${aFile}`);
-          do_cmd("audio_media_play", aFile);
+        $(`mp_album${AlbumData[1]}_play`)?.addEventListener("click", () => {
+          alert(`Album: Play_Song: ${AlbumData[2]}`);
+          do_cmd("audio_media_play", AlbumData[2]);
         });
       } else {
-        const albumDiv = $(`mp_album${aDir}`);
+        const albumDiv = $(`mp_album${AlbumData[1]}`);
         if (albumDiv) {
           albumDiv.insertAdjacentHTML(
             "beforeend",
-            `<img id='mp_d${aDir}f${aFile}_play' src='play.png' height='50px' width='50px'>` +
+            `<img id='mp_d${AlbumData[1]}f${AlbumData[2]}_play' src='play.png' height='50px' width='50px'>` +
             `<img src='leer.png' height='50px' width='20px'>` +
-            `<img id='mp_d${aDir}f${aFile}_img' src='mp3file.png' height='50px' width='50px'>` +
-            `<div style='width: 200px; float: right; font-size: ${fontSize};'>${aTitle}</div><br>`
+            `<img id='mp_d${AlbumData[1]}f${AlbumData[2]}_img' src='mp3file.png' height='50px' width='50px'>` +
+            `<div style='width: 200px; float: right; font-size: ${fontSize};'>${AlbumData[3]}</div><br>`
           );
         }
-        $(`mp_d${aDir}f${aFile}_play`)?.addEventListener("click", () => {
-          alert(`Song: Play_Song: ${aFile}`);
-          do_cmd("audio_media_play", aFile);
+        $(`mp_d${AlbumData[1]}f${AlbumData[2]}_play`)?.addEventListener("click", () => {
+          alert(`Song: Play_Song: ${AlbumData[2]}`);
+          do_cmd("audio_media_play", AlbumData[2]);
         });
       }
       break;
     }
-
     case "audio_speak_show":
       if (val > 0.5) {
         show("audio_speak_txt");
@@ -597,8 +596,8 @@ function prozessJS(key, val) {
       const select = $("audio_radio_sel");
       if (select) {
         const opt = document.createElement("option");
-        opt.value = valArray.at(0);
-        opt.text = valArray.at(1);
+        opt.value = valArray[0];
+        opt.text = valArray[1];
         select.appendChild(opt);
       }
       break;
@@ -622,10 +621,31 @@ function prozessJS(key, val) {
       if (tab_active === 3) setHtml("console", " ");
       stats.length = 0;
       break;
-    case "set_rf24gw_enable": val == 1 ? show("rf24gw_fs") : hide("rf24gw_fs"); break;
+
+    case "set_rf24gw_enable": {
+      const enabled = Number(val) !== 0 && val !== false && val !== "false";
+      const fs = $("rf24gw_fs");
+      if (fs) {
+        fs.classList.toggle("hidden", !enabled);
+      }
+      const checkbox = $("rf24gw");
+      if (checkbox) {
+        const row = checkbox.closest(".check_row");
+        if (row && (!fs || !fs.contains(row))) {
+          row.classList.toggle("hidden", !enabled);
+        }
+        if (!enabled) {
+          checkbox.checked = false;
+        }
+      }
+      if (!enabled) {
+        hide("rf24gw_div");
+        hide("rf24log_div");
+      }
+      break;
+    }
     case "set_rf24gw_active": {
       const active = val == 1;
-      rf24gw_active = active;
       rf24gw_active_old = active;
       active ? show("rf24gw_div") : hide("rf24gw_div");
       active ? show("rf24log_div") : hide("rf24log_div");
@@ -636,6 +656,7 @@ function prozessJS(key, val) {
     case "set_RF24HUB-Port": rf24hubport_old = val; setVal("rf24hubport", val); break;
     case "set_RF24GW-Port": rf24gwport_old = val; setVal("rf24gwport", val); break;
     case "set_RF24GW-No": rf24gwno_old = val; setVal("rf24gwno", val); break;
+
     case "set_mqtt_enable":
       if (val == 1) {
         show("mqtt_fs");
@@ -647,7 +668,6 @@ function prozessJS(key, val) {
     case "set_mqtt_active": {
       const active = val == 1;
       mqtt_active_old = active;
-      mqtt_active = active;
       active ? show("mqtt_div") : hide("mqtt_div");
       active ? show("mqttlog_div") : hide("mqttlog_div");
       setChecked("mqtt", active);
@@ -728,6 +748,7 @@ function prozessJS(key, val) {
     case "SW": {
       const tab = document.getElementById("Tab");
       if (!tab) break;
+
       const sectionHeads = {
         Platform: "Host:",
         IP: "Network:",
@@ -766,7 +787,7 @@ function prozessJS(key, val) {
         SW: "Software Version:"
       };
 
-      if (Object.hasOwn(sectionHeads, key)) {
+      if (sectionHeads[key]) {
         const headRow = tab.insertRow();
         const headCell = headRow.insertCell();
         headCell.colSpan = 2;
@@ -805,14 +826,13 @@ function prozessJS(key, val) {
       const lineStr = val === "HTML" ? `HTML Version:#${htmlversion}` : val;
       const tabline = lineStr.split("#");
       const tabTarget = $("Tab")?.querySelector("tbody") || $("Tab");
-      tabTarget?.insertAdjacentHTML("beforeend", `<tr><td class="tab_left">${tabline.at(0)}</td><td class="tab_right">${tabline.at(1)}</td></tr>`);
+      tabTarget?.insertAdjacentHTML("beforeend", `<tr><td class="tab_left">${tabline[0]}</td><td class="tab_right">${tabline[1]}</td></tr>`);
       break;
     }
     case "alert": alert(val); break;
     default: break;
   }
 }
-
 function clearDiaTooltip() {
   clearTimeout(diaTooltipTimer);
   diaTooltipTimer = null;
@@ -845,7 +865,7 @@ function bindDiaTooltip(canvas) {
     const slotDate = new Date(slotMs);
     const hh = String(slotDate.getHours()).padStart(2, "0");
     const mm = String(slotDate.getMinutes()).padStart(2, "0");
-    const isOn = graphs.at(rowIdx).data.charAt(slotIdx) === "1";
+    const isOn = graphs[rowIdx].data.charAt(slotIdx) === "1";
 
     diaTooltipState.active = {
       x: x_off + col,
@@ -878,7 +898,7 @@ function draw_sw_diagramm() {
         noData: "#dc2626",
         tipBg: "#0f172a",
         tipText: "#f8fafc",
-        series: new Array("#dc2626", "#16a34a", "#2563eb", "#334155")
+        series: Array.of("#dc2626", "#16a34a", "#2563eb", "#334155")
       }
     : {
         bg: "#1e293b",
@@ -887,11 +907,11 @@ function draw_sw_diagramm() {
         noData: "#f87171",
         tipBg: "#f8fafc",
         tipText: "#0f172a",
-        series: new Array("#f87171", "#4ade80", "#60a5fa", "#cbd5e1")
+        series: Array.of("#f87171", "#4ade80", "#60a5fa", "#cbd5e1")
       };
 
-  const baseW = Number(c.dataset.baseWidth || c.getAttribute("width") || c.width || 320);
-  const baseH = Number(c.dataset.baseHeight || c.getAttribute("height") || c.height || 120);
+  const baseW = Number(c.dataset.baseWidth || c.getAttribute("width") || c.width || 335);
+  const baseH = Number(c.dataset.baseHeight || c.getAttribute("height") || c.height || 100);
   c.dataset.baseWidth = String(baseW);
   c.dataset.baseHeight = String(baseH);
 
@@ -934,7 +954,7 @@ function draw_sw_diagramm() {
     return;
   }
 
-  const slotMinutes = new Array(0, 8, 15, 23, 30, 38, 45, 53);
+  const slotMinutes = Array.of(0, 8, 15, 23, 30, 38, 45, 53);
   const now = new Date();
   let lastSlotMin = 0;
   for (const m of slotMinutes) {
@@ -942,21 +962,9 @@ function draw_sw_diagramm() {
   }
   const anchor = new Date(now.getTime());
   anchor.setMinutes(lastSlotMin, 0, 0);
-  const slotMs = 7.5 * 60 * 1000;
-  const anchorMs = anchor.getTime();
-  const windowStartMs = anchorMs - 191 * slotMs;
 
-  const lastMark = new Date(anchorMs);
-  lastMark.setHours(Math.floor(lastMark.getHours() / 6) * 6, 0, 0, 0);
-
-  const ticks = new Array();
-  for (let t = lastMark.getTime(); t >= windowStartMs; t -= 6 * 3600 * 1000) {
-    const slotIdx = (anchorMs - t) / slotMs;
-    const x = x_off + (191 - slotIdx);
-    const h = String(new Date(t).getHours()).padStart(2, "0");
-    ticks.push({ x, label: `${h}:00` });
-  }
-  ticks.reverse();
+  const formatHHMM = (dateObj) =>
+    `${String(dateObj.getHours()).padStart(2, "0")}:${String(dateObj.getMinutes()).padStart(2, "0")}`;
 
   const graphH = Math.floor(plotH / graphs.length);
   const prevActive = diaTooltipState?.active || null;
@@ -965,18 +973,18 @@ function draw_sw_diagramm() {
     plotH,
     graphH,
     graphs,
-    anchorMs,
+    anchorMs: anchor.getTime(),
     active: prevActive
   };
 
   ctx.strokeStyle = palette.grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ticks.forEach(({ x }) => {
-    const lineX = Math.min(baseW - 0.5, Math.round(x) + 0.5);
-    ctx.moveTo(lineX, 0);
-    ctx.lineTo(lineX, plotH + 4);
-  });
+  for (let idx = 0; idx <= 4; idx++) {
+    const x = Math.min(baseW - 0.5, x_off + idx * 48 + 0.5);
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, plotH + 4);
+  }
   for (let i = 1; i <= graphs.length; i++) {
     const y = i * graphH + 0.5;
     ctx.moveTo(i === graphs.length ? 0 : x_off, y);
@@ -989,18 +997,21 @@ function draw_sw_diagramm() {
   ctx.textAlign = "left";
   ctx.fillText("Zeit →", 8, plotH + 12);
 
-  ticks.forEach(({ x, label }) => {
-    if (x < x_off + 18) {
+  for (let idx = 0; idx <= 4; idx++) {
+    const hoursAgo = (4 - idx) * 6;
+    const tickTime = new Date(anchor.getTime() - hoursAgo * 3600 * 1000);
+    const x = x_off + idx * 48;
+    if (idx === 0) {
       ctx.textAlign = "left";
-      ctx.fillText(label, x_off + 2, plotH + 12);
-    } else if (x > baseW - 18) {
+      ctx.fillText(formatHHMM(tickTime), x + 2, plotH + 12);
+    } else if (idx === 4) {
       ctx.textAlign = "right";
-      ctx.fillText(label, baseW - 2, plotH + 12);
+      ctx.fillText("jetzt", baseW - 2, plotH + 12);
     } else {
       ctx.textAlign = "center";
-      ctx.fillText(label, x, plotH + 12);
+      ctx.fillText(formatHHMM(tickTime), x, plotH + 12);
     }
-  });
+  }
   ctx.textAlign = "left";
 
   ctx.font = "600 12px system-ui, -apple-system, sans-serif";
@@ -1042,7 +1053,7 @@ function draw_sw_diagramm() {
   }
 }
 function hide_all() {
-  new Array(
+  Array.of(
     "page_main", "page_console", "page_settings", "page_sysinfo", "page_logfile",
     "but_main", "but_cons", "but_sett", "but_stor", "but_logd",
     "but_uhtm", "but_boot", "but_sysi", "but_logs"
@@ -1055,13 +1066,12 @@ function show_ids(ids) {
 
 function switch_main() {
   hide_all();
-  show_ids(new Array("page_main", "but_cons", "but_sett", "but_sysi"));
+  show_ids(Array.of("page_main", "but_cons", "but_sett", "but_sysi"));
 }
 
 function switch_console() {
   hide_all();
-  show_logs = 1;
-  show_ids(new Array("page_console", "but_main", "but_sett", "but_sysi"));
+  show_ids(Array.of("page_console", "but_main", "but_sett", "but_sysi"));
   const consoleEl = document.getElementById("console");
   if (consoleEl) consoleEl.innerHTML = logs.join("\r\n");
   show_tab2();
@@ -1069,7 +1079,7 @@ function switch_console() {
 
 function switch_settings() {
   hide_all();
-  show_ids(new Array(
+  show_ids(Array.of(
     "page_settings", "but_main", "but_cons", "but_stor",
     "but_uhtm", "but_boot", "but_sysi", "but_logs", "but_logd"
   ));
@@ -1105,9 +1115,10 @@ function switch_sysinfo() {
       do_cmd("wifishow", "1");
     }, 2000);
   });
-  show_ids(new Array("page_sysinfo", "but_main", "but_cons", "but_sett"));
+  show_ids(Array.of("page_sysinfo", "but_main", "but_cons", "but_sett"));
   do_cmd("ws_sysinfo", "1");
 }
+
 function store() {
   const $ = (id) => document.getElementById(id);
   const payload = {};
@@ -1239,7 +1250,7 @@ function audio_mediaswitch(myapp) {
   document.getElementById("audio_trebas")?.classList.remove("change");
   document.getElementById("audio_menu")?.classList.remove("change");
 
-  new Array(
+  Array.of(
     "audiomsg1div", "audiomsg2div", "audiomsg3div", "audiomsg4div",
     "audio_trebas_settings", "audio_settings",
     "audio_radio_settings", "audio_media_settings", "audio_speak_settings"

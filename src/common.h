@@ -109,7 +109,7 @@ extern String wifi_pass2;
 #endif
 #endif
 extern Preferences preferences;
-extern unsigned long loop_time_alarm;
+extern unsigned long loop_alarmtime;
 extern tm timeinfo;
 extern void getResetReason(String& tmp);
 extern int rssi;

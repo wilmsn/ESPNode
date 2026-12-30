@@ -14,7 +14,7 @@ bool cmd_valid = false;
 unsigned int cmd_no = 0;
 
 void show_settings() {
-  String myjson = String("{\"stat_1\":\"looptimealarm: ") + String(loop_time_alarm) + String(" ms\"") +
+  String myjson = String("{\"stat_1\":\"loopalarmtime: ") + String(loop_alarmtime) + String(" ms\"") +
                  String(",\"stat_2\":\"ENDE\"}");
   sendWsMessage(myjson);
 }
@@ -32,7 +32,7 @@ void console_help() {
   json_stat_header(stat_str);
   stat_str += String("\"settings >>> Zeigt aktuelle Einstellungen\"");
   json_stat_header(stat_str);
-  stat_str += String("\"looptimealarm=<Maximalzeit in ms>\"");
+  stat_str += String("\"loopalarmtime=<Maximalzeit in ms>\"");
   stat_str += String("}");
   sendWsMessage(stat_str);
 }
@@ -244,13 +244,13 @@ bool prozess_cmd(const String cmd, const String value)  {
     cmd_valid = true;
     cmd_no++;
   }
-  if ( cmd == "looptimealarm" ) {
-    loop_time_alarm = value.toInt();
+  if ( cmd == "loopalarmtime" ) {
+    loop_alarmtime = value.toInt();
     preferences.begin("settings",false);
-    preferences.putUInt("loop_time_alarm", loop_time_alarm);
+    preferences.putUInt("loop_alarm", loop_alarmtime);
     preferences.end();
-    String myjson = String("{\"clear_stat\":1") + String(",\"stat\":\"looptimealarm: set to ") + 
-                    String(loop_time_alarm) + String("\"}");
+    String myjson = String("{\"clear_stat\":1") + String(",\"stat\":\"loopalarmtime: set to ") + 
+                    String(loop_alarmtime) + String("\"}");
     sendWsMessage(myjson);
     cmd_valid = true;
     cmd_no++;
@@ -275,56 +275,6 @@ bool prozess_cmd(const String cmd, const String value)  {
     cmd_valid = true;
     cmd_no++;
   }
-#ifdef ESP32
-  if ( cmd == "wifi_ssid1" ) {
-#ifdef USE_WIFIMULTI
-    if ( wifi_ssid1 != value ) {
-      preferences.begin("settings",false);
-      preferences.putString("wifi_ssid1", value);
-      preferences.end();
-      rebootflag = true;
-    }
-#endif
-    cmd_valid = true;
-    cmd_no++;
-  }
-  if ( cmd == "wifi_pass1" ) {
-#ifdef USE_WIFIMULTI
-    if ( wifi_pass1 != value ) {
-      preferences.begin("settings",false);
-      preferences.putString("wifi_pass1", value);
-      preferences.end();
-      rebootflag = true;
-    }
-#endif
-    cmd_valid = true;
-    cmd_no++;
-  }
-  if ( cmd == "wifi_ssid2" ) {
-#ifdef USE_WIFIMULTI
-    if ( wifi_ssid2 != value ) {
-      preferences.begin("settings",false);
-      preferences.putString("wifi_ssid2", value);
-      preferences.end();
-      rebootflag = true;
-    }
-#endif
-    cmd_valid = true;
-    cmd_no++;
-  }
-  if ( cmd == "wifi_pass2" ) {
-#ifdef USE_WIFIMULTI
-    if ( wifi_pass2 != value ) {
-      preferences.begin("settings",false);
-      preferences.putString("wifi_pass2", value);
-      preferences.end();
-      rebootflag = true;
-    }
-#endif
-    cmd_valid = true;
-    cmd_no++;
-  }
-#endif
   if ( cmd == "log_module" ) {
     if ( do_log_module != ( value == "1" ) ) {
       do_log_module = ( value == "1" );
