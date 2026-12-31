@@ -47,6 +47,12 @@ void prozess_wifishow(size_t maxNetworks = 10, bool deduplicateSsid = true);
 
 String sanitizeJsonSsid(const String &in);
 
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+  #include <esp_wifi.h>
+  #include <esp_bt.h>
+void applyC3CoolSettings();
+#endif
+
 void wifiManager_init();
 
 void wifiManager_loop(time_t now);

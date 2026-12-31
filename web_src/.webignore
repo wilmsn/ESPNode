@@ -1,0 +1,16 @@
+# Komplett ignorieren (landet gar nicht in data/)
+#skip:draft/*
+#skip:*.bak
+#skip:test.html
+
+# 1:1 kopieren (weder minifizieren noch gzippen)
+#config.json
+*.png
+debugfile.txt
+sender.txt
+
+# Nicht minifizieren, aber mit gzip packen
+gzip:*.ico
+#gzip:*.min.css
+#gzip:vendor/*
+

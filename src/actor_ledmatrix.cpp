@@ -1,5 +1,5 @@
 #include "config.h"
-#ifdef USE_LED_MATRIX
+#ifdef USE_ACTOR_LEDMATRIX
 #include "common.h"
 #include "actor_ledmatrix.h"
 

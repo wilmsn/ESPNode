@@ -310,6 +310,9 @@ void getResetReason(String& tmp) {
  *****************************************************/
 void setup() {
   webServerStarted = false;
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+  applyC3CoolSettings();
+#endif
 #ifdef DEBUG_SERIAL
   Serial.begin(115200);
   delay(2000);

@@ -100,14 +100,13 @@ public:
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
      * @param _slider_val Der Wert des Schiebereglers zum Programmstart
      * @param _slider_max_val Der maximale Wert des Schiebereglers (maximal zulässig: 255)
-     * @param _slider_no Die Nummer des Einbauortes des Schiebereglers
      * @param _slider_label Die Beschriftung für den Schieberegler
      * @param _slider_keyword Das Schlüsselword auf das dieser Schalter reagiert
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
     void begin(const char* _keyword, const char* _html_label,
                bool _start_value, bool _on_value, bool _is_state,
-               uint8_t _slider_val, uint8_t _slider_max_val, uint8_t _slider_no,
+               uint8_t _slider_val, uint8_t _slider_max_val,
                const char* _slider_html_label, const char* _slider_keyword, bool _show_diagramm);
 
     /**
@@ -120,14 +119,13 @@ public:
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
      * @param _slider_val Der Wert des Schiebereglers zum Programmstart
      * @param _slider_max_val Der maximale Wert des Schiebereglers (maximal zulässig: 255)
-     * @param _slider_no Die Nummer des Einbauortes des Schiebereglers
      * @param _slider_label Die Beschriftung für den Schieberegler
      * @param _slider_keyword Das Schlüsselword auf das dieser Schalter reagiert
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
     void begin(const char* _keyword, const char* _html_label,
                bool _start_value, bool _on_value, bool _is_state,
-               uint8_t _hw_pin, uint8_t _slider_val, uint8_t _slider_max_val, uint8_t _slider_no,
+               uint8_t _hw_pin, uint8_t _slider_val, uint8_t _slider_max_val,
                const char* _slider_label, const char* _slider_keyword, bool _show_diagramm = false);
 
     /**
@@ -204,11 +202,6 @@ public:
      * @brief Der aktuelle Zustand des Schalters: "true" = Ein, "false" = Aus
      */
     bool switch_is_on;
-
-    /**
-     * @brief Nummer des Slieders (für den Einbau in die HTML Oberfläche)
-     */
-    uint8_t slider_no;
 
     /**
      * @brief Nimmt den aktuellen Wert des Sliders auf

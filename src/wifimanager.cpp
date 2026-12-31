@@ -135,6 +135,32 @@ void checkResetButton(unsigned long nowMs) {
   }
 #endif
 }
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+
+void applyC3CoolSettings() {
+  static bool btReleased = false;
+
+  setCpuFrequencyMhz(80);
+  if (WiFi.getMode() != WIFI_MODE_NULL) {
+    WiFi.setSleep(true);
+    esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
+  }
+
+  if (!btReleased) {
+    esp_bt_controller_status_t st = esp_bt_controller_get_status();
+    if (st == ESP_BT_CONTROLLER_STATUS_ENABLED) {
+      esp_bt_controller_disable();
+      st = esp_bt_controller_get_status();
+    }
+    if (st == ESP_BT_CONTROLLER_STATUS_INITED) {
+      esp_bt_controller_deinit();
+    }
+    esp_bt_controller_mem_release(ESP_BT_MODE_BLE);
+    btReleased = true;
+  }
+}
+#endif
+
 
 bool do_wifi_con(void) {
   bool retval = false;
@@ -150,29 +176,56 @@ bool do_wifi_con(void) {
   WiFi.hostname(HOSTNAME);
   WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
 #elif defined(ESP32)
-  WiFi.mode(WIFI_STA);
+  WiFi.persistent(false);
+  WiFi.scanDelete();
+  WiFi.softAPdisconnect(true);
+  WiFi.disconnect(false, false);
+  delay(100);
+
   // Wichtig fuer ESP32 / ESP32-S3 / ESP32-C3, sonst wird der Hostname nicht gesetzt!
   WiFi.mode(WIFI_AP);
   WiFi.setHostname(HOSTNAME);
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
+
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#endif
+
   int numberOfNetworks = WiFi.scanNetworks();
   int32_t rssi_max = -999;
-  int bestNetworkIndex = -1;
+  int32_t bestChannel = 0;
+  uint8_t bestBssid[6] = {0};
+  bool foundBest = false;
+
   for (int i = 0; i < numberOfNetworks; i++) {
     if (WiFi.SSID(i) == wifi_ssid) {
       if (WiFi.RSSI(i) > rssi_max) {
         rssi_max = WiFi.RSSI(i);
-        bestNetworkIndex = i;
+        bestChannel = WiFi.channel(i);
+        const uint8_t *bssidPtr = WiFi.BSSID(i);
+        if (bssidPtr != nullptr) {
+          memcpy(bestBssid, bssidPtr, 6);
+          foundBest = true;
+        }
       }
     }
   }
-  WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str(),
-             bestNetworkIndex >= 0 ? WiFi.channel(bestNetworkIndex) : 0,
-             bestNetworkIndex >= 0 ? WiFi.BSSID(bestNetworkIndex) : NULL);
   WiFi.scanDelete();
+
+  if (foundBest) {
+    WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str(), bestChannel, bestBssid);
+  } else {
+    WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
+  }
+
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#endif
 #endif
 
-  // ... Give ESP up to 15 seconds to connect to station.
+  // ... Give ESP up to 20 seconds to connect to station.
   unsigned int i = 0;
   while ((WiFi.status() != WL_CONNECTED) && (i < 40)) {
     delay(500);
@@ -190,6 +243,9 @@ bool do_wifi_con(void) {
 #endif
 
   if (WiFi.status() == WL_CONNECTED) {
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+    applyC3CoolSettings();
+#endif
     retval = true;
   } else {
     write2log(LOG_SYSTEM, 1, " ERROR WiFi not connected!");
@@ -220,7 +276,6 @@ void sendApPage(AsyncWebServerRequest *request) {
     request->send(500, "text/plain", "Fehler: /ap.html(.gz) nicht im LittleFS gefunden!");
   }
 }
-
 void startAPMode() {
   if (isAPMode) return;
 #ifdef DEBUG_SERIAL_WEB
@@ -234,24 +289,32 @@ void startAPMode() {
   delay(100);
   WiFi.mode(WIFI_AP_STA);
 #else
+  WiFi.persistent(false);
   WiFi.mode(WIFI_AP_STA);
   WiFi.setAutoReconnect(false);
   WiFi.disconnect(false, false);
-  delay(50);
+  WiFi.setSleep(false);
+  delay(100);
 #endif
 
-  WiFi.mode(WIFI_AP_STA);
-  IPAddress apIP(192, 168, 4, 1);
-  WiFi.softAPConfig(apIP, apIP, IPAddress(255, 255, 255, 0));
-  bool apOk = WiFi.softAP(apSSID);
+  bool apOk = WiFi.softAP(apSSID, nullptr, 1, 0, 4);
   delay(100);
+
+  IPAddress apIP(192, 168, 4, 1);
+  bool cfgOk = WiFi.softAPConfig(apIP, apIP, IPAddress(255, 255, 255, 0));
+
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#endif
 
   dnsServer.start(53, "*", WiFi.softAPIP());
   isAPMode = true;
-  Serial.print("AP gestartet (ok=");
-  Serial.print(apOk);
-  Serial.print("). IP: ");
-  Serial.println(WiFi.softAPIP());
+  Serial.printf("AP gestartet (ok=%d, cfg=%d, ch=%d, ssid='%s'). IP: %s\n",
+                apOk,
+                cfgOk,
+                WiFi.channel(),
+                String(apSSID).c_str(),
+                WiFi.softAPIP().toString().c_str());
 
   initWebSocket();
   Serial.println("#1 Init Websocket");

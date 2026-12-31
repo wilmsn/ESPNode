@@ -3,11 +3,12 @@
 #include "common.h"
 #include "sensor_dummy.h"
 
-void Sensor_Dummy::begin(const char* _keyword, const char* _html_label, int _value) {
+void Sensor_Dummy::begin(const char* _keyword, const char* _html_label, int _value, const char* _unit) {
   Base_Generic::begin(_keyword, _html_label);
   this->html_init_set = true;
   this->mqtt_stat_set = true;
   this->value = _value;
+  sprintf(this->unit,"%s",_unit)
 }
 
 void Sensor_Dummy::loop(time_t now) {

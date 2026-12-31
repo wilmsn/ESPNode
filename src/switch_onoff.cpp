@@ -31,13 +31,13 @@ void Switch_OnOff::begin(const char* _keyword, const char* _html_label,
 void Switch_OnOff::begin(const char* _keyword, const char* _html_label,
                          bool _start_value, bool _on_value, bool _is_state, 
                          uint8_t _hw_pin1, uint8_t _slider_val, 
-                         uint8_t _slider_max_val, uint8_t _slider_no, const char* _slider_html_label, 
+                         uint8_t _slider_max_val, const char* _slider_html_label, 
                          const char* _slider_keyword, bool _show_diagramm) {
   this->hw_pin1 = _hw_pin1;
   pinMode(this->hw_pin1, OUTPUT);
   this->hw_pin1_used =true;
   // Imitialisierung über  Fall 4
-  begin(_keyword, _html_label, _start_value, _on_value, _is_state, _slider_val, _slider_max_val, _slider_no,
+  begin(_keyword, _html_label, _start_value, _on_value, _is_state, _slider_val, _slider_max_val,
         _slider_html_label, _slider_keyword, _show_diagramm);
 }
 
@@ -45,11 +45,10 @@ void Switch_OnOff::begin(const char* _keyword, const char* _html_label,
 // Fall 4
 void Switch_OnOff::begin(const char* _keyword, const char* _html_label, 
                          bool _start_value, bool _on_value, bool _is_state, 
-                         uint8_t _slider_val, uint8_t _slider_max_val, uint8_t _slider_no,
+                         uint8_t _slider_val, uint8_t _slider_max_val,
                          const char* _slider_html_label, const char* _slider_keyword, bool _show_diagramm) {
   this->slider_used = true;
   this->slider_value = _slider_val;
-  this->slider_no = _slider_no;
   this->slider_max_value = _slider_max_val;
   this->slider_html_label = _slider_html_label;
   this->slider_keyword = _slider_keyword;
@@ -99,14 +98,22 @@ void Switch_OnOff::begin(const char* _keyword, const char* _html_label,
   }
   if (this->hw_pin1_used) {
     this->mqtt_info_set = true;
+#ifdef ESP8266
+  analogWriteRange(255);
+#endif
   }
 }
+
 void Switch_OnOff::do_switch(bool new_state) {
   if (new_state) {
     store_diagramm(new_state);
     if (this->slider_used) {
       if (this->hw_pin1_used) {
-        analogWrite(this->hw_pin1, this->slider_value);
+        if (this->on_value) {
+          analogWrite(this->hw_pin1, (constrain(this->slider_value, 0, 100) * 255 / 100));
+        } else {
+          analogWrite(this->hw_pin1, 255 - (constrain(this->slider_value, 0, 100) * 255 / 100));
+        }
       }
     } else {
       if (this->hw_pin1_used) {
@@ -119,7 +126,11 @@ void Switch_OnOff::do_switch(bool new_state) {
   } else {
     if (this->slider_used) {
       if (this->hw_pin1_used) {
-        analogWrite(this->hw_pin1, 0);
+        if (this->on_value) {
+          analogWrite(this->hw_pin1, 0);
+        } else {
+          analogWrite(this->hw_pin1, 255);
+        }
       }
     } else {
       if (this->hw_pin1_used) {

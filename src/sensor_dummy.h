@@ -9,10 +9,8 @@
  */
 
 /**
- * @brief Ein abgeleitetes Objekt um einen LDR auszulesen.
+ * @brief Ein abgeleitetes Objekt um einen Dummy Messwert darzustellen.
  * Keine Gerätetreiber benötigt.
- * Achtung: Da der analoge Eingang hier genutzt wird muss die Nutzung der Spannungüberwachung im Hauptprogramm ausgeschaltet werden.
- * Dies geschieht durch **#define ANALOGINPUT**
  */
 class Sensor_Dummy : public Base_Generic {
 
@@ -22,8 +20,9 @@ public:
      * @param _keyword Das Schlüsselwort auf das dieser Sensor reagiert
      * @param _label Der Bezeichner des Messwertes
      * @param _value Der Wert des Messwertes
+     * @param _unit Der Wert des Messwertes
      */
-    void begin(const char* _keyword, const char* _html_label, int _value);
+    void begin(const char* _keyword, const char* _html_label, int _value, const char* _unit);
 
     /**
      * @brief Die loop Funktion wird gegelmäßig vom Hauptprogramm aufgerufen
@@ -40,27 +39,10 @@ public:
     void html_init(String& _html_init);
 
     /**
-     * @brief Initialisierung einer Webseite
-     * Wenn sich ein Browser verbindet und die Webseite des Nodes aufruft, wird diese Funtion durch das 
-     * Hauptprogramm aufgerufen. Die Funktion stellt ein Teil-JSON mit allen Initialisierungsdaten in "html_json" 
-     * bereit. Dieses sendet das Hauptprogramm mittels Message als Websocket an den Browser.
-     */
-    void html_info(String& _html_info);
-
-    /**
      * @brief Update einer Webseite
      * Wenn sich der Inhalt einer Webseite ändert wird hier der geänderte Inhalt bereitgestellt.
      */
     void html_update(String& _html_update);
-
-    /**
-     * @brief Der MQTT Status
-     * Dieser String muss durch das abgeleitete Objekt gefüllt werden. Dabei gilt für jeden Messwert:
-     * "mqtt_nameX"+":"+"MesswertX",...
-     * Hier steht immer ein abgeschlossenes Teil-JSON ohne Klammern.
-     */
-    void mqtt_stat(String& _mqtt_stat);
-
 
 private:
 
@@ -69,6 +51,8 @@ private:
      */
     int            value;
 
+    char  unit[10];
+    
     /**
      * @brief Die Startzeit in Unix Sekunden - Initialwert 0 sorgt für sofortige Messung beim Start
      */

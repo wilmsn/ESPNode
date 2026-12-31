@@ -1,15 +1,30 @@
-var title = "Hauptmenü";
-var htmlversion = "2.0.00.c (Dec 30 2026)";
-var ledmatrix_active = 0;
-var ledmatrix_x = 8;
-var ledmatrix_y = 8;
-var gateway = `ws://${window.location.hostname}/ws`;
-var websocket;
-var mqtt_active_old, mqttserver_old, mqttclient_old, mqtttopicp2_old;
-var log_module_old, log_web_old, log_system_old, log_critical_old, log_mqtt_old;
-var rf24hubname_old, rf24hubport_old, rf24gw_active_old, rf24gwno_old, rf24gwport_old, log_rf24_old;
-var tab_active;
-var audio_apps = 0;
+const htmlversion = "2.0.00.d (Dec 31 2026)";
+const gateway = `ws://${window.location.hostname}/ws`;
+
+let ledmatrix_active = 0;
+let ledmatrix_x = 8;
+let ledmatrix_y = 8;
+let websocket = null;
+let tab_active = 1;
+let audio_apps = 0;
+
+const savedSettings = {
+  mqtt_active: false,
+  mqttserver: "",
+  mqttclient: "",
+  mqtttopicp2: "",
+  rf24gw_active: false,
+  rf24hubname: "",
+  rf24hubport: "",
+  rf24gwport: "",
+  rf24gwno: "",
+  log_module: false,
+  log_rf24: false,
+  log_mqtt: false,
+  log_web: false,
+  log_system: false,
+  log_critical: false
+};
 const logs = Array.of();
 const stats = Array.of();
 
@@ -47,6 +62,31 @@ function onOpen(event) {
 
 function onClose() {
   console.log("Connection closed");
+}
+
+const DYNAMIC_CONTAINERS = [
+  "switches_container",
+  "sensors_container",
+  "texts_container"
+];
+
+function updateContainerVisibility(id) {
+  const container = document.getElementById(id);
+  if (!container) return;
+
+  const hasVisibleChild = Array.from(container.children).some(
+    (child) => !child.classList.contains("hidden")
+  );
+
+  if (hasVisibleChild) {
+    show(id);
+  } else {
+    hide(id);
+  }
+}
+
+function updateAllDynamicContainers() {
+  DYNAMIC_CONTAINERS.forEach(updateContainerVisibility);
 }
 
 function onMessage(event) {
@@ -137,6 +177,7 @@ const formatMinutes = (mins) => {
   const rest = m % 60;
   return rest > 0 ? `${h} h ${rest} min` : `${h} h`;
 };
+
 function ensureSwitchCard(swName) {
   const container = document.getElementById("switches_container");
   if (!container) return null;
@@ -312,6 +353,7 @@ function handleNamedSwitches(swMap) {
   if (diaChanged) {
     draw_sw_diagramm();
   }
+  updateContainerVisibility("switches_container");
 }
 
 function ensureSensorRow(sensorName) {
@@ -344,6 +386,16 @@ function ensureSensorRow(sensorName) {
   return entry;
 }
 
+function updateContainerVisibility(id) {
+  const container = document.getElementById(id);
+  if (!container) return;
+  if (container.children.length > 0) {
+    show(id);
+  } else {
+    hide(id);
+  }
+}
+
 function handleNamedSensors(sensorMap) {
   Object.entries(sensorMap).forEach(([sensorName, cfg]) => {
     if (!cfg || typeof cfg !== "object") return;
@@ -363,6 +415,7 @@ function handleNamedSensors(sensorMap) {
         : String(cfg.val);
     }
   });
+  updateContainerVisibility("sensors_container");
 }
 
 function ensureTextRow(textName) {
@@ -421,7 +474,9 @@ function handleNamedTexts(textMap) {
     );
     container.classList.toggle("hidden", !hasVisibleRow);
   }
+  updateContainerVisibility("texts_container");
 }
+
 function prozessJS(key, val) {
   const $ = (id) => document.getElementById(id);
   const setHtml = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
@@ -442,7 +497,7 @@ function prozessJS(key, val) {
   switch (key) {
     case "titel1":
       setHtml("titel1", val);
-      setHtml("titel", `${val} - ${title}`);
+      setHtml("titel", `${val}`);
       break;
     case "titel2":
       setHtml("titel2", val);
@@ -661,16 +716,16 @@ function prozessJS(key, val) {
     }
     case "set_rf24gw_active": {
       const active = val == 1;
-      rf24gw_active_old = active;
+      savedSettings.rf24gw_active = active;
       active ? show("rf24gw_div") : hide("rf24gw_div");
       active ? show("rf24log_div") : hide("rf24log_div");
       setChecked("rf24gw", active);
       break;
     }
-    case "set_RF24HUB-Server": rf24hubname_old = val; setVal("rf24hubname", val); break;
-    case "set_RF24HUB-Port": rf24hubport_old = val; setVal("rf24hubport", val); break;
-    case "set_RF24GW-Port": rf24gwport_old = val; setVal("rf24gwport", val); break;
-    case "set_RF24GW-No": rf24gwno_old = val; setVal("rf24gwno", val); break;
+    case "set_RF24HUB-Server": savedSettings.rf24hubname = val; setVal("rf24hubname", val); break;
+    case "set_RF24HUB-Port": savedSettings.rf24hubport = val; setVal("rf24hubport", val); break;
+    case "set_RF24GW-Port": savedSettings.rf24gwport = val; setVal("rf24gwport", val); break;
+    case "set_RF24GW-No": savedSettings.rf24gwno = val; setVal("rf24gwno", val); break;
 
     case "set_mqtt_enable":
       if (val == 1) {
@@ -682,21 +737,21 @@ function prozessJS(key, val) {
       break;
     case "set_mqtt_active": {
       const active = val == 1;
-      mqtt_active_old = active;
+      savedSettings.mqtt_active = active;
       active ? show("mqtt_div") : hide("mqtt_div");
       active ? show("mqttlog_div") : hide("mqttlog_div");
       setChecked("mqtt", active);
       break;
     }
-    case "set_mqttserver": mqttserver_old = val; setVal("mqttserver", val); break;
-    case "set_mqttclient": mqttclient_old = val; setVal("mqttclient", val); break;
-    case "set_mqtttopicp2": mqtttopicp2_old = val; setVal("mqtttopicp2", val); break;
-    case "log_module": log_module_old = val == 1; setChecked("log_module", val == 1); break;
-    case "log_rf24": log_rf24_old = val == 1; setChecked("log_rf24", val == 1); break;
-    case "log_mqtt": log_mqtt_old = val == 1; setChecked("log_mqtt", val == 1); break;
-    case "log_web": log_web_old = val == 1; setChecked("log_web", val == 1); break;
-    case "log_system": log_system_old = val == 1; setChecked("log_system", val == 1); break;
-    case "log_critical": log_critical_old = val == 1; setChecked("log_critical", val == 1); break;
+    case "set_mqttserver": savedSettings.mqttserver = val; setVal("mqttserver", val); break;
+    case "set_mqttclient": savedSettings.mqttclient = val; setVal("mqttclient", val); break;
+    case "set_mqtttopicp2": savedSettings.mqtttopicp2 = val; setVal("mqtttopicp2", val); break;
+    case "log_module": savedSettings.log_module = val == 1; setChecked("log_module", val == 1); break;
+    case "log_rf24": savedSettings.log_rf24 = val == 1; setChecked("log_rf24", val == 1); break;
+    case "log_mqtt": savedSettings.log_mqtt = val == 1; setChecked("log_mqtt", val == 1); break;
+    case "log_web": savedSettings.log_web = val == 1; setChecked("log_web", val == 1); break;
+    case "log_system": savedSettings.log_system = val == 1; setChecked("log_system", val == 1); break;
+    case "log_critical": savedSettings.log_critical = val == 1; setChecked("log_critical", val == 1); break;
 
     case "wifi_network": {
       const text = String(val ?? "").replace(/<[^>]*>/g, "").trim();
@@ -1161,46 +1216,46 @@ function store() {
   };
 
   if ($("rf24gw")?.checked) {
-    if (!rf24gw_active_old) {
+    if (!savedSettings.rf24gw_active) {
       payload.rf24gw_active = "1";
-      rf24gw_active_old = true;
+      savedSettings.rf24gw_active = true;
     }
     const hubName = $("rf24hubname")?.value;
-    if (hubName !== undefined && rf24hubname_old !== hubName) {
+    if (hubName !== undefined && savedSettings.rf24hubname !== hubName) {
       payload.rf24hubname = String(hubName);
-      rf24hubname_old = hubName;
+      savedSettings.rf24hubname = hubName;
     }
-    rf24hubport_old = checkPort("rf24hubport", "rf24hubport", rf24hubport_old, "RF24 Hub Port > 65535");
-    rf24gwport_old = checkPort("rf24gwport", "rf24gwport", rf24gwport_old, "RF24 GW Port > 65535");
-    rf24gwno_old = checkPort("rf24gwno", "rf24gwno", rf24gwno_old, "RF24 Gateway No > 65535");
+    savedSettings.rf24hubport = checkPort("rf24hubport", "rf24hubport", savedSettings.rf24hubport, "RF24 Hub Port > 65535");
+    savedSettings.rf24gwport = checkPort("rf24gwport", "rf24gwport", savedSettings.rf24gwport, "RF24 GW Port > 65535");
+    savedSettings.rf24gwno = checkPort("rf24gwno", "rf24gwno", savedSettings.rf24gwno, "RF24 Gateway No > 65535");
   } else {
-    if (rf24gw_active_old) payload.rf24gw_active = "0";
-    rf24gw_active_old = false;
+    if (savedSettings.rf24gw_active) payload.rf24gw_active = "0";
+    savedSettings.rf24gw_active = false;
   }
 
   if ($("mqtt")?.checked) {
-    if (!mqtt_active_old) {
+    if (!savedSettings.mqtt_active) {
       payload.mqtt_active = "1";
-      mqtt_active_old = true;
+      savedSettings.mqtt_active = true;
     }
     const client = $("mqttclient")?.value;
-    if (client !== undefined && mqttclient_old !== client) {
+    if (client !== undefined && savedSettings.mqttclient !== client) {
       payload.mqttclient = String(client);
-      mqttclient_old = client;
+      savedSettings.mqttclient = client;
     }
     const server = $("mqttserver")?.value;
-    if (server !== undefined && mqttserver_old !== server) {
+    if (server !== undefined && savedSettings.mqttserver !== server) {
       payload.mqttserver = String(server);
-      mqttserver_old = server;
+      savedSettings.mqttserver = server;
     }
     const topic = $("mqtttopicp2")?.value;
-    if (topic !== undefined && mqtttopicp2_old !== topic) {
+    if (topic !== undefined && savedSettings.mqtttopicp2 !== topic) {
       payload.mqtttopicp2 = String(topic);
-      mqtttopicp2_old = topic;
+      savedSettings.mqtttopicp2 = topic;
     }
   } else {
-    if (mqtt_active_old) payload.mqtt_active = "0";
-    mqtt_active_old = false;
+    if (savedSettings.mqtt_active) payload.mqtt_active = "0";
+    savedSettings.mqtt_active = false;
   }
 
   const syncCheckbox = (id, oldState) => {
@@ -1209,12 +1264,12 @@ function store() {
     return checked;
   };
 
-  log_rf24_old = syncCheckbox("log_rf24", log_rf24_old);
-  log_module_old = syncCheckbox("log_module", log_module_old);
-  log_mqtt_old = syncCheckbox("log_mqtt", log_mqtt_old);
-  log_web_old = syncCheckbox("log_web", log_web_old);
-  log_system_old = syncCheckbox("log_system", log_system_old);
-  log_critical_old = syncCheckbox("log_critical", log_critical_old);
+  savedSettings.log_rf24 = syncCheckbox("log_rf24", savedSettings.log_rf24);
+  savedSettings.log_module = syncCheckbox("log_module", savedSettings.log_module);
+  savedSettings.log_mqtt = syncCheckbox("log_mqtt", savedSettings.log_mqtt);
+  savedSettings.log_web = syncCheckbox("log_web", savedSettings.log_web);
+  savedSettings.log_system = syncCheckbox("log_system", savedSettings.log_system);
+  savedSettings.log_critical = syncCheckbox("log_critical", savedSettings.log_critical);
 
   if (Object.keys(payload).length === 0) {
     alert("Keine Änderungen vorhanden");
@@ -1393,5 +1448,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  updateAllDynamicContainers();
   switch_main();
 });

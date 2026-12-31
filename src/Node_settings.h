@@ -278,7 +278,7 @@ RF24 Gateway:
 #ifndef HOSTNAME
 
 #define HOSTNAME               "nodeminimal"
-#define HOST_DISCRIPTION       "Ein minimaler Node als Zwischenschritt zum Update auf 1M ESP8266"
+#define HOST_DISCRIPTION       "Ein minimaler Node ohne jedes Modul"
 #define MAGICNO                 0
 #define MINIMALNODE             true
 
@@ -348,16 +348,30 @@ RF24 Gateway:
 //    Mit Schieberegler zur Einstellung der Helligkeit der internen LED
 //    Lauffähig auf ESP8266 oder ESP32, ESP32S3,...    
 //-----------------------------------------------------
-#ifdef NODESIMPLESLIDER
+#ifdef NODESIMPLEMAX
 #ifndef HOSTNAME
 
 #define HOSTNAME               "nodesimple"
-#define HOST_DISCRIPTION       "Ein Node ohne externe Elemente mit Schieberegler und Historiendiagramm"
+#define HOST_DISCRIPTION       "Ein Node ohne externe Elemente mit Schieberegler und Historiendiagramm und Uhr"
 #define DEBUG_SERIAL_WEB
 #define DEBUG_SERIAL_MODULE
 #define DEBUG_SERIAL_MQTT
 #define MAGICNO                 0
 #define DO_LOG_SYSTEM           true
+#define USE_SENSOR_UHR
+
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+#define USE_SWITCH_ONOFF
+#include "switch_onoff.h"
+#define LED_INTERN              8
+#define MODULE1_DEFINITION      Switch_OnOff module1;
+/*    void begin(const char* _keyword, const char* _html_label,
+               bool _start_value, bool _on_value, bool _is_state,
+               uint8_t _hw_pin, uint8_t _slider_val, uint8_t _slider_max_val,
+               const char* _slider_label, const char* _slider_keyword, bool _show_diagramm = false);
+*/
+#define MODULE1_BEGIN_STATEMENT module1.begin("int_LED", "interne LED", false, false, false, 8, 100,100, "interne LED", "int_led_sl", true);
+#endif
 
 // Festlegung für den ESP32S3
 #ifdef CONFIG_IDF_TARGET_ESP32S3
@@ -384,6 +398,10 @@ RF24 Gateway:
 #define MODULE1_BEGIN_STATEMENT module1.begin("int_LED", "interne LED", false, false, false, LED_BUILTIN, 100, 100, 1, "LED Helligkeit", "led_sl", true);
 //#define MODULE2_BEGIN_STATEMENT module2.begin("sw2", "RGB rt", "rot", false, true, false, WITTY_RGB_RT, 100, 100, 1, "Rot Helligkeit", "rot_sl", true);
 #endif //CONFIG_IDF_TARGET_ESP8266
+
+#include "sensor_uhr.h"
+#define MODULE2_DEFINITION      Sensor_Uhr  module2;
+#define MODULE2_BEGIN_STATEMENT module2.begin("uhr", "Uhr");
 
 #else
 #error "ERROR: Doppelte Node Definition: Es darf nur ein Node definiert werden!"
