@@ -370,7 +370,7 @@ RF24 Gateway:
                uint8_t _hw_pin, uint8_t _slider_val, uint8_t _slider_max_val,
                const char* _slider_label, const char* _slider_keyword, bool _show_diagramm = false);
 */
-#define MODULE1_BEGIN_STATEMENT module1.begin("int_LED", "interne LED", false, false, false, 8, 100,100, "interne LED", "int_led_sl", true);
+#define MODULE1_BEGIN_STATEMENT module1.begin("int_LED", "interne LED", false, false, false, 8, "int_led_sl", "interne LED", 100, true);
 #endif
 
 // Festlegung für den ESP32S3
@@ -464,10 +464,10 @@ RF24 Gateway:
 #define MODULE1_BEGIN_STATEMENT  module1.begin("temperatur","Temperatur","luftdruck","Luftdruck","luftfeuchte","Luftfeuchte");
 
 #define MODULE2_DEFINITION       Switch_OnOff module2;
-#define MODULE2_BEGIN_STATEMENT  module2.begin("led1", "interne LED", false, false, false, 2, true);
+#define MODULE2_BEGIN_STATEMENT  module2.begin("led1", "interne LED", false, false, false, 2, "led1_sl", "Helligkeit", 0, true);
 
 #define MODULE3_DEFINITION       Switch_OnOff module3;
-#define MODULE3_BEGIN_STATEMENT  module3.begin("led2", "zweite LED", false, false, false, 0, true);
+#define MODULE3_BEGIN_STATEMENT  module3.begin("led2", "zweite LED", false, false, false, 0, "led2_sl", "Helligkeit", 0, true);
 
 //#define MQTT_CLIENT              "BoschNode"
 
@@ -615,25 +615,36 @@ RF24 Gateway:
 #define TZ_INFO     "CET-1CEST-2,M3.5.0/02:00:00,M10.5.0/03:00:00"
 #define NTP_SERVER  "th.pool.ntp.org"
 
-#define USE_MATRIX_UHR
 
 #define MAGICNO                  12
 
 #define DEBUG_SERIAL_MODULE
 #define DEBUG_SERIAL_WEB
-#define LEDMATRIX_CLK        27
-#define LEDMATRIX_DIN        25
-#define LEDMATRIX_CS         26
+#define LEDMATRIX_CLK        4
+#define LEDMATRIX_DIN        5
+#define LEDMATRIX_CS         6
 #define LEDMATRIX_DEVICES_X  4
 #define LEDMATRIX_DEVICES_Y  1
 //#define HAS_RTC
+#define USE_ACTOR_LEDMATRIX
+#define USE_MATRIX_UHR
 
 #define HOSTNAME                 "Matrixuhr"
 #define HOST_DISCRIPTION         "Eine Matrixuhr"
 
+#define USE_ACTOR_LEDMATRIX
+//#include "actor_ledmatrix.h"
+//#define MODULE1_DEFINITION       Actor_LEDMatrix module1;
+/*    void begin(const char* _keyword, const char* _html_label,
+               bool _start_value, bool _on_value, bool _is_state,
+               uint8_t _slider_val, uint8_t _slider_max_val,
+               const char* _slider_html_label, const char* _slider_keyword, bool _show_diagramm); */
+
+//#define MODULE1_BEGIN_STATEMENT  module1.begin("display", "Anzeige", true, true, false, "intensity", "Helligkeit", 10, "mx_line", "mx_graph", false);
+#define USE_MATRIX_UHR
 #include "actor_matrix_uhr.h"
 #define MODULE1_DEFINITION       Actor_Matrix_Uhr module1;
-#define MODULE1_BEGIN_STATEMENT  module1.begin("display", "Anzeige", true, true, true, 3, 1, "Helligkeit", "intensity");
+#define MODULE1_BEGIN_STATEMENT  module1.begin("display", "Anzeige", true, true, true, "Helligkeit", "intensity", 10);
 
 #define DO_LOG_WEB               true
 #define DO_LOG_MODULE            true

@@ -61,34 +61,31 @@ public:
      * @param _start_value Der Wert nach dem Einschalten (false = aus; true = ein)
      * @param _on_value Der logische Wert des IO Pins im eingeschalteten Zustand (false = aus; true = ein)
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
-     * @param _slider_val Der Wert des Schiebereglers (Steuert die Helligkeit des Displays)
-     * @param _slider_label Eine Beschriftung für den Schieberegler
      * @param _slider_keyword Ein Keyword für den Schieberegler
+     * @param _slider_label Eine Beschriftung für den Schieberegler
+     * @param _slider_val Der Wert des Schiebereglers (Steuert die Helligkeit des Displays)
      */
     void begin(const char* _keyword, const char* _label,
-               bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, 
-               const char* _slider_label, const char* _slider_keyword);
+               bool _start_value, bool _on_value, bool _is_state, const char* _slider_keyword,
+               const char* _slider_label, uint8_t _slider_val );
 
     /**
      * @brief Die initialisierung dieses Objektes
      * @param _keyword Das Schlüsselwort für den Schalter
      * @param _label Ein Beschriftungslabel für den Schalter
-     * @param _mqtt_name Der MQTT Bezeichner für den Schalter
      * @param _start_value Der Wert nach dem Einschalten (false = aus; true = ein)
      * @param _on_value Der logische Wert des IO Pins im eingeschalteten Zustand (false = aus; true = ein)
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
-     * @param _slider_val Der Wert des Schiebereglers (Steuert die Helligkeit des Displays)
-     * @param _slider_no Die Nummer des Schiebereglers (Einbauplatz)
-     * @param _slider_label Eine Beschriftung für den Schieberegler
-     * @param _slider_mqtt_name Der MQTT Bezeichner für den Schieberegler
      * @param _slider_keyword Ein Keyword für den Schieberegler
+     * @param _slider_label Eine Beschriftung für den Schieberegler
+     * @param _slider_val Der Wert des Schiebereglers (Steuert die Helligkeit des Displays)
      * @param _mqtt_line Der MQTT Bezeichner für Zeilendaten
      * @param _mqtt_graph Der MQTT Bezeichner für Grafikdaten
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
     void begin(const char* _keyword, const char* _label,
-               bool _start_value, bool _on_value, bool _is_state, uint8_t _slider_val, uint8_t _slider_no, 
-               const char* _slider_label, const char* _slider_keyword,
+               bool _start_value, bool _on_value, bool _is_state, const char* _slider_keyword,
+               const char* _slider_label, uint8_t _slider_val,
                const char* _mqtt_line, const char* _mqtt_graph, bool _show_diagramm);
     /**
      * @brief Die "set" Methode des Actors.

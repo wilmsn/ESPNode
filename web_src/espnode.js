@@ -478,6 +478,7 @@ function handleNamedTexts(textMap) {
 }
 
 function prozessJS(key, val) {
+//  alert(`prozessJS: ${key}: ${val}`);
   const $ = (id) => document.getElementById(id);
   const setHtml = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
   const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };

@@ -75,7 +75,7 @@ public:
                uint8_t _hw_pin1, uint8_t _hw_pin2, bool _show_diagramm = false);
 
     /**
-     * @brief Die Initialisierung des Schalters für zwei HW-Pins
+     * @brief Die Initialisierung des Schalters für Taster und Relais
      * @param _keyword Das Schlüsselword auf das dieser Schalter reagiert
      * @param _html_label Ein Bezeichner für diesen Schalter
      * @param _start_value Die initiale Schaltposition des Schalters
@@ -98,16 +98,15 @@ public:
      * @param _start_value Die initiale Schaltposition des Schalters
      * @param _on_value Der Zustand des HW-Pis wenn der Schalter eingeschaltet ist.
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
-     * @param _slider_val Der Wert des Schiebereglers zum Programmstart
-     * @param _slider_max_val Der maximale Wert des Schiebereglers (maximal zulässig: 255)
-     * @param _slider_label Die Beschriftung für den Schieberegler
      * @param _slider_keyword Das Schlüsselword auf das dieser Schalter reagiert
+     * @param _slider_label Die Beschriftung für den Schieberegler
+     * @param _slider_val Der Wert des Schiebereglers zum Programmstart (Maximum ist 100)
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
     void begin(const char* _keyword, const char* _html_label,
                bool _start_value, bool _on_value, bool _is_state,
-               uint8_t _slider_val, uint8_t _slider_max_val,
-               const char* _slider_html_label, const char* _slider_keyword, bool _show_diagramm);
+               const char* _slider_keyword, const char* _slider_label, 
+               uint8_t _slider_val, bool _show_diagramm);
 
     /**
      * @brief Die Initialisierung des Schalters für einen HW-Pin und PWM Steuerung
@@ -117,16 +116,15 @@ public:
      * @param _start_value Die initiale Schaltposition des Schalters
      * @param _on_value Der Zustand des HW-Pis wenn der Schalter eingeschaltet ist.
      * @param _is_state True wenn dieser SChalter den Status des Nodes darstellt sonst false. Es kann nur einen Status geben!
-     * @param _slider_val Der Wert des Schiebereglers zum Programmstart
-     * @param _slider_max_val Der maximale Wert des Schiebereglers (maximal zulässig: 255)
-     * @param _slider_label Die Beschriftung für den Schieberegler
      * @param _slider_keyword Das Schlüsselword auf das dieser Schalter reagiert
+     * @param _slider_label Die Beschriftung für den Schieberegler
+     * @param _slider_val Der Wert des Schiebereglers zum Programmstart (Maximum ist 100)
      * @param _show_diagramm True wenn ein 24 Stunden Zeitdiagramm über den Zustand des Schalters angezeigt werden soll, sonst false.
      */
     void begin(const char* _keyword, const char* _html_label,
                bool _start_value, bool _on_value, bool _is_state,
-               uint8_t _hw_pin, uint8_t _slider_val, uint8_t _slider_max_val,
-               const char* _slider_label, const char* _slider_keyword, bool _show_diagramm = false);
+               uint8_t _hw_pin, const char* _slider_keyword, const char* _slider_label, 
+               uint8_t _slider_val, bool _show_diagramm = false);
 
     /**
      * @brief Schaltet den Schalter auf den übergebenen Zustand wenn das übergebene "keyword" mit dem hinterlegten "keyword" übereinstimmt.
@@ -204,7 +202,7 @@ public:
     bool switch_is_on;
 
     /**
-     * @brief Nimmt den aktuellen Wert des Sliders auf
+     * @brief Nimmt den aktuellen Wert des Sliders im Bereich von 0 bis 100 auf
      */
     uint8_t slider_value;
 
@@ -233,12 +231,7 @@ private:
     /**
      * @brief Nimmt das Label für den Slider auf
      */
-    String slider_html_label;
-
-    /**
-     * @brief Nimmt den maximalen Wert des Sliders auf
-     */
-    uint8_t slider_max_value;
+    String slider_label;
 
     /**
      * @brief Flag das festlegt ob HW-Pin1 für das Relais genutzt wird (true = wird genutzt)

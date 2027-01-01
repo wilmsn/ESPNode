@@ -22,7 +22,7 @@ void Switch_OnOff::begin(const char* _keyword, const char* _html_label,
   this->taster_ruhezustand = _taster_ruhezustand;
   this->taster_used = true;
   // Imitialisierung über  Fall 2
-  begin(_keyword, _html_label, _start_value, _on_value, _is_state, this->hw_pin1, _show_diagramm);
+  begin(_keyword, _html_label, _start_value, _on_value, _is_state, _hw_pin_relais, _show_diagramm);
 }
 
 
@@ -30,27 +30,26 @@ void Switch_OnOff::begin(const char* _keyword, const char* _html_label,
 // Fall 5
 void Switch_OnOff::begin(const char* _keyword, const char* _html_label,
                          bool _start_value, bool _on_value, bool _is_state, 
-                         uint8_t _hw_pin1, uint8_t _slider_val, 
-                         uint8_t _slider_max_val, const char* _slider_html_label, 
-                         const char* _slider_keyword, bool _show_diagramm) {
+                         uint8_t _hw_pin1, const char* _slider_keyword, 
+                         const char* _slider_label,  uint8_t _slider_val,
+                         bool _show_diagramm) {
   this->hw_pin1 = _hw_pin1;
   pinMode(this->hw_pin1, OUTPUT);
   this->hw_pin1_used =true;
   // Imitialisierung über  Fall 4
-  begin(_keyword, _html_label, _start_value, _on_value, _is_state, _slider_val, _slider_max_val,
-        _slider_html_label, _slider_keyword, _show_diagramm);
+  begin(_keyword, _html_label, _start_value, _on_value, _is_state,
+         _slider_keyword, _slider_label, _slider_val, _show_diagramm);
 }
 
 // Startet als Schalter mit Regler ohne HW Bezug
 // Fall 4
 void Switch_OnOff::begin(const char* _keyword, const char* _html_label, 
                          bool _start_value, bool _on_value, bool _is_state, 
-                         uint8_t _slider_val, uint8_t _slider_max_val,
-                         const char* _slider_html_label, const char* _slider_keyword, bool _show_diagramm) {
+                         const char* _slider_keyword, const char* _slider_label,
+                         uint8_t _slider_val, bool _show_diagramm) {
   this->slider_used = true;
   this->slider_value = _slider_val;
-  this->slider_max_value = _slider_max_val;
-  this->slider_html_label = _slider_html_label;
+  this->slider_label = _slider_label;
   this->slider_keyword = _slider_keyword;
   // Initialisierung über Fall 1
   begin(_keyword, _html_label, _start_value, _on_value, _is_state, _show_diagramm);
@@ -191,7 +190,7 @@ bool Switch_OnOff::set(const String& _cmnd, const String& _val) {
         json_stat_header(stat_str);
         stat_str += "\"Dimmen:\"";
         json_stat_header(stat_str);
-        stat_str += String("\"") + this->slider_keyword + String(":<0 ... ") + String(this->slider_max_value) + String(">\"");
+        stat_str += String("\"") + this->slider_keyword + String(":<0 ... 100>\"");
       }
       retval = false;
     }
@@ -227,8 +226,8 @@ void Switch_OnOff::html_init(String& _html_init) {
                 String(",\"val\":") + String(this->switch_is_on ? "1" : "0");
   if (slider_used) {
     _html_init += String(",\"slider\":{\"name\":\"") + this->slider_keyword +
-                  String("\",\"label\":\"") + this->slider_html_label +
-                  String("\",\"min\":0,\"max\":") + String(this->slider_max_value) +
+                  String("\",\"label\":\"") + this->slider_label +
+                  String("\",\"min\":0,\"max\":100") +
                   String(",\"val\":") + String(this->slider_value) + String("}");
   }
   _html_init += String(",\"progress\":") + String(prog) +

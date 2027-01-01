@@ -16,13 +16,13 @@
 //#define NODESIMPLE
 //#define NODESIMPLEMAX
 //#define NODE18B20
-#define NODEBOSCH
+//#define NODEBOSCH
 //#define WITTYNODE
 //#define ESP32S3_NODE
 //#define NODE_DISPLAYTEST
 //#define NODE_AUDIO
 //#define NODE_TTGO_T_DISPLAY
-//#define NODE_MATRIXUHR
+#define NODE_MATRIXUHR
 // meine produktiven Nodes
 //#define NODE_WOHNZIMMERLICHT
 //#define NODE_WOHNZIMMER
