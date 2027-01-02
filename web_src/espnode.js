@@ -27,6 +27,7 @@ const savedSettings = {
   log_critical: false
 };
 const logs = Array.of();
+const logfileLines = Array.of();
 const stats = Array.of();
 
 const switchRegistry = new Map();
@@ -676,6 +677,10 @@ function prozessJS(key, val) {
     }
     case "audio_radio_stn_name": setVal("audio_radio_stn_name", val); break;
     case "audio_radio_stn_url": setVal("audio_radio_stn_url", val); break;
+    case "logfile":
+      logfileLines.push(val);
+      if (tab_active === 1) setHtml("console", logfileLines.join("\r\n"));
+      break;
     case "log":
       logs.push(val);
       if (tab_active === 2) setHtml("console", logs.join("\r\n"));
@@ -1318,7 +1323,17 @@ function do_restart() {
 }
 
 function dellog() {
-  if (confirm("Logfile löschen?")) do_cmd("dellogfile", "1");
+  if (confirm("Logfile löschen?")) {
+    logfileLines.length = 0;
+    if (tab_active === 1) {
+      const con = document.getElementById("console");
+      if (con) con.innerHTML = "";
+    }
+    do_cmd("dellogfile", "1");
+    if (tab_active === 1) {
+      setTimeout(() => do_cmd("getlogfile", "1"), 200);
+    }
+  }
 }
 
 function audio_trebas() {
@@ -1400,6 +1415,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("console_tab1")?.addEventListener("click", () => {
     show_tab1();
+    logfileLines.length = 0;
     const con = $("console");
     if (con) con.innerHTML = "";
     do_cmd("getlogfile", "1");

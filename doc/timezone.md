@@ -96,6 +96,12 @@ myjson = String("{\"titel1\":\"") + String(HOSTNAME) + String("\"") +
       </div>
     </fieldset>
 ```
+#### Erweiterung von zusätzlichen Zeitzonen:
+Weitere Auswahlmöglichkeiten werden direkt in `index.html` innerhalb von `<select name="tz_info" id="tz_info">` als zusätzliche `<option>`-Zeilen eingetragen. Jede neue `<option>` erscheint automatisch im Pulldown und wird von `espnode.js` ohne weitere Code-Änderung übernommen.
+
+- **`value` vs. Anzeigetext:** In `prozess_cmd()` landet exakt der Inhalt von `value="..."` (gültiger POSIX-String, östlich von UTC mit Minuszeichen, z. B. `WIB-7` für `UTC+7`). Der Text zwischen `<option ...>` und `</option>` dient nur der Anzeige.
+- **Vorauswahl beim Laden:** Maßgeblich ist nicht die Reihenfolge im HTML, sondern der Wert, den der ESP in `handleWebSocketInit()` als `set_tz_info` sendet (aus `Preferences` oder beim Erststart bzw. `MAGICNO`-Reset aus `TZ_INFO` in `config.h` / `Node_settings.h`). Steht dort ein String, der in `<select>` fehlt, hängt `prozessJS()` ihn automatisch als `Benutzerdefiniert (<Wert>)` an.
+- **Deployment nach Listenänderungen:** Da `index.html` im Dateisystem liegt, müssen Änderungen an der Liste per `Upload Filesystem Image` (bzw. neu erzeugter `.gz`-Datei bei komprimierter Auslieferung) ins LittleFS übertragen werden.
 
 ### `web_src/espnode.js`
 

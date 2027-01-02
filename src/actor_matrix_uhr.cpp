@@ -18,9 +18,7 @@ void Actor_Matrix_Uhr::loop(time_t now) {
     last_min = timeinfo.tm_min; 
     char time_str[12];
     snprintf_P(time_str, 12, PSTR("10220L%02u:%02u"), timeinfo.tm_hour, timeinfo.tm_min);
-    //snprintf(time_str, 12, "10020L123456");
     this->print_line(time_str);
-    write2log(LOG_WEB,1,time_str);
     this->html_update_set = true;
   }
 }

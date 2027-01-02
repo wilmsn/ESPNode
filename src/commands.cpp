@@ -334,6 +334,24 @@ bool prozess_cmd(const String cmd, const String value)  {
     cmd_valid = true;
     cmd_no++;
   }
+  if ( cmd == "getlogfile" ) {
+    if ( LittleFS.exists(DEBUGFILE) ) {
+      File f = LittleFS.open(DEBUGFILE, "r");
+      if (f) {
+        while (f.available()) {
+          String line = f.readStringUntil('\n');
+          line.trim();
+          line.replace("\\", "\\\\");
+          line.replace("\"", "\\\"");
+          String myjson = String("{\"logfile\":\"") + line + String("\"}");
+          sendWsMessage(myjson);
+        }
+        f.close();
+      }
+    }
+    cmd_valid = true;
+    cmd_no++;
+  }
   if ( cmd == "restart" || cmd == "reboot" ) {
     rebootflag = true;
     cmd_valid = true;
