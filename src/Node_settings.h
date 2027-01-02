@@ -606,42 +606,36 @@ RF24 Gateway:
 #endif
 #endif //NODE_DISPLAYTEST
 //-----------------------------------------------------
-//-----------------------------------------------------
 #if defined(NODE_MATRIXUHR)
 #ifndef HOSTNAME
 
 #undef TZ_INFO
 #undef NTP_SERVER
-#define TZ_INFO     "CET-1CEST-2,M3.5.0/02:00:00,M10.5.0/03:00:00"
-#define NTP_SERVER  "th.pool.ntp.org"
+#define TZ_INFO                  "CET-1CEST-2,M3.5.0/02:00:00,M10.5.0/03:00:00"
+#define NTP_SERVER               "th.pool.ntp.org"
 
+// Spezielles WLAN-/Uhr-Verhalten nur fuer diesen Node
+#define WIFI_OPTIONAL_RTC_CLOCK  1
+#define WIFI_NO_AP_FALLBACK      1
+#define WIFI_RETRY_INTERVAL_MS   120000UL   // alle 2 Minuten pruefen
+#define NTP_SYNC_INTERVAL_MS     3600000UL  // jede Stunde NTP-Abgleich
 
 #define MAGICNO                  12
 
 #define DEBUG_SERIAL_MODULE
 #define DEBUG_SERIAL_WEB
-#define LEDMATRIX_CLK        4
-#define LEDMATRIX_DIN        5
-#define LEDMATRIX_CS         6
-#define LEDMATRIX_DEVICES_X  4
-#define LEDMATRIX_DEVICES_Y  1
-//#define HAS_RTC
+#define LEDMATRIX_CLK            4
+#define LEDMATRIX_DIN            5
+#define LEDMATRIX_CS             6
+#define LEDMATRIX_DEVICES_X      4
+#define LEDMATRIX_DEVICES_Y      1
+//#define HAS_RTC                // einkommentieren, falls externer DS3231 angeschlossen ist
 #define USE_ACTOR_LEDMATRIX
 #define USE_MATRIX_UHR
 
 #define HOSTNAME                 "Matrixuhr"
 #define HOST_DISCRIPTION         "Eine Matrixuhr"
 
-#define USE_ACTOR_LEDMATRIX
-//#include "actor_ledmatrix.h"
-//#define MODULE1_DEFINITION       Actor_LEDMatrix module1;
-/*    void begin(const char* _keyword, const char* _html_label,
-               bool _start_value, bool _on_value, bool _is_state,
-               uint8_t _slider_val, uint8_t _slider_max_val,
-               const char* _slider_html_label, const char* _slider_keyword, bool _show_diagramm); */
-
-//#define MODULE1_BEGIN_STATEMENT  module1.begin("display", "Anzeige", true, true, false, "intensity", "Helligkeit", 10, "mx_line", "mx_graph", false);
-#define USE_MATRIX_UHR
 #include "actor_matrix_uhr.h"
 #define MODULE1_DEFINITION       Actor_Matrix_Uhr module1;
 #define MODULE1_BEGIN_STATEMENT  module1.begin("display", "Anzeige", true, true, true, "Helligkeit", "intensity", 10);

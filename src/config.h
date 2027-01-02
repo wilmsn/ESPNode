@@ -136,6 +136,23 @@
 // festgelegt werden.
 // Achtung: Die Festlegung hier kann für jeden Node überschrieben werden!
 
+// Defaults fuer optionalen Offline-Uhr-Betrieb (Standard-Nodes bleiben dauerhaft im WLAN)
+#ifndef WIFI_OPTIONAL_RTC_CLOCK
+#define WIFI_OPTIONAL_RTC_CLOCK  0
+#endif // WIFI_OPTIONAL_RTC_CLOCK
+
+#ifndef WIFI_NO_AP_FALLBACK
+#define WIFI_NO_AP_FALLBACK      0
+#endif // WIFI_NO_AP_FALLBACK
+
+#ifndef WIFI_RETRY_INTERVAL_MS
+#define WIFI_RETRY_INTERVAL_MS   120000UL
+#endif // WIFI_RETRY_INTERVAL_MS
+
+#ifndef NTP_SYNC_INTERVAL_MS
+#define NTP_SYNC_INTERVAL_MS     3600000UL
+#endif // NTP_SYNC_INTERVAL_MS
+
 #ifndef MAGICNO
 /// @brief Die Magic Number
 /// Eine Null (0) bewirkt das die Einstellungen nicht gespeichert werden, 

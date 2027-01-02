@@ -6,6 +6,8 @@
 
 extern bool webServerStarted;
 
+extern String tz_info;
+
 // bool isKnownNetworkAvailable();
 
 void startAPMode();

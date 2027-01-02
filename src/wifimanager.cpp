@@ -29,6 +29,7 @@ DNSServer dnsServer;
 // WiFi
 String wifi_ssid;
 String wifi_pass;
+String tz_info = TZ_INFO;
 
 bool timeSyncedFlag = false;
 bool wifiStarted = false;
@@ -172,7 +173,11 @@ bool do_wifi_con(void) {
   WiFi.disconnect(false);
   delay(100);
   WiFi.mode(WIFI_STA);
+#if WIFI_OPTIONAL_RTC_CLOCK
+  WiFi.setAutoReconnect(false);
+#else
   WiFi.setAutoReconnect(true);
+#endif
   WiFi.hostname(HOSTNAME);
   WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
 #elif defined(ESP32)
@@ -187,7 +192,11 @@ bool do_wifi_con(void) {
   WiFi.setHostname(HOSTNAME);
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
+#if WIFI_OPTIONAL_RTC_CLOCK
+  WiFi.setAutoReconnect(false);
+#else
   WiFi.setAutoReconnect(true);
+#endif
 
 #if defined(CONFIG_IDF_TARGET_ESP32C3)
   WiFi.setTxPower(WIFI_POWER_8_5dBm);
@@ -213,6 +222,12 @@ bool do_wifi_con(void) {
     }
   }
   WiFi.scanDelete();
+
+#if WIFI_OPTIONAL_RTC_CLOCK
+  if (!foundBest) {
+    return false;
+  }
+#endif
 
   if (foundBest) {
     WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str(), bestChannel, bestBssid);
@@ -248,8 +263,10 @@ bool do_wifi_con(void) {
 #endif
     retval = true;
   } else {
+#if !WIFI_OPTIONAL_RTC_CLOCK
     write2log(LOG_SYSTEM, 1, " ERROR WiFi not connected!");
     write2log(LOG_SYSTEM, 2, "Tested SSID: ", wifi_ssid.c_str());
+#endif
     retval = false;
   }
   return retval;
@@ -276,7 +293,14 @@ void sendApPage(AsyncWebServerRequest *request) {
     request->send(500, "text/plain", "Fehler: /ap.html(.gz) nicht im LittleFS gefunden!");
   }
 }
+
 void startAPMode() {
+#if WIFI_NO_AP_FALLBACK
+  if (wifi_ssid.length() > 0) {
+    isAPMode = false;
+    return;
+  }
+#endif
   if (isAPMode) return;
 #ifdef DEBUG_SERIAL_WEB
   Serial.println("Starte AP & Captive Portal...");
@@ -332,25 +356,31 @@ void startAPMode() {
   webServerStarted = true;
 }
 
-bool getNTPTime() {                              
+bool getNTPTime() {
 #ifdef ESP32
-  configTzTime(TZ_INFO, ntp_server);
+  configTzTime(tz_info.c_str(), ntp_server);
 #else
-  configTime(TZ_INFO, ntp_server);
+  configTime(tz_info.c_str(), ntp_server);
 #endif
   // Zeitzone einstellen https://github.com/nayarsystems/posix_tz_db/blob/master/zones.csv
+#if WIFI_OPTIONAL_RTC_CLOCK
+  const uint32_t ntpTimeoutMs = 5000UL;
+#else
+  const uint32_t ntpTimeoutMs = 30000UL;
+#endif
   uint32_t start = millis();
   do {
     time(&now);
     localtime_r(&now, &timeinfo);
     delay(10);
-  } while (((millis() - start) <= 30000 ) && (timeinfo.tm_year < (2016 - 1900)));
+  } while (((millis() - start) <= ntpTimeoutMs) && (timeinfo.tm_year < (2016 - 1900)));
+
   if (timeinfo.tm_year <= (2016 - 1900)) {
-    timeSyncedFlag = true;
-    return false; // the NTP call was not successful
-  } else {
-    return true;
+    timeSyncedFlag = false;
+    return false;
   }
+  timeSyncedFlag = true;
+  return true;
 }
 
 void prozess_wifiscan() {
@@ -740,7 +770,8 @@ void handleWebSocketInit(void *arg, uint8_t *data, size_t len) {
   bool setComma = false;
   myjson = String("{\"titel1\":\"") + String(HOSTNAME) + String("\"") +
            String(",\"wifi_ssid\":\"") + wifi_ssid + String("\"") +
-           String(",\"wifi_pass\":\"") + wifi_pass + String("\"");
+           String(",\"wifi_pass\":\"") + wifi_pass + String("\"") +
+           String(",\"set_tz_info\":\"") + tz_info + String("\"");
 #if defined(HOST_DISCRIPTION)
   myjson += String(",\"titel2\":\"") + String(HOST_DISCRIPTION) + String("\"");
 #endif
@@ -861,6 +892,21 @@ void ws_onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventTy
   }
 }
 
+static void startStaWebServer() {
+  if (webServerStarted) {
+    return;
+  }
+  initWebSocket();
+  write2log(LOG_WEB, 1, "initWebsocket ok");
+  httpServer.serveStatic("/", LittleFS, "/").setDefaultFile("index.html").setCacheControl("max-age=3600");
+  write2log(LOG_WEB, 1, "Webserver static files ok");
+  ElegantOTA.begin(&httpServer);
+  write2log(LOG_WEB, 1, "Webserver ElegantOTA ok");
+  httpServer.begin();
+  webServerStarted = true;
+  write2log(LOG_WEB, 1, "Webserver .begin() ok");
+}
+
 void wifiManager_init() {
 #ifdef DEBUG_SERIAL
   Serial.print("WiFi SSID: ");
@@ -887,8 +933,18 @@ void wifiManager_init() {
     ESP.restart();
   }
 
+#if WIFI_OPTIONAL_RTC_CLOCK
+  // Zeitzone sofort aktivieren, damit die interne RTC auch ohne WLAN korrekt rechnet
+  setenv("TZ", tz_info.c_str(), 1);
+  tzset();
+  #ifdef HAS_RTC
+    initExternalRtcToSystemTime();
+  #endif
+#endif
+
+  const bool hasCredentials = (wifi_ssid.length() > 0);
   bool connected = false;
-  if (wifi_ssid.length() > 0) {
+  if (hasCredentials) {
 #ifdef DEBUG_SERIAL
     Serial.print("Connecting WiFi ... ");
 #endif
@@ -911,30 +967,47 @@ void wifiManager_init() {
     } while (!ntpSynced && i < 10);
     if (ntpSynced) {
       ntpLastCheckTime = millis();
+#if WIFI_OPTIONAL_RTC_CLOCK && defined(HAS_RTC)
+      syncExternalRtcFromSystemTime();
+#endif
 #ifdef DEBUG_SERIAL
       Serial.println("Setup Time finished, Time: " + String(timeinfo.tm_hour) + ":" + String(timeinfo.tm_min));
 #endif
     }
-    initWebSocket();
-    write2log(LOG_WEB, 1, "initWebsocket ok");
-    httpServer.serveStatic("/", LittleFS, "/").setDefaultFile("index.html").setCacheControl("max-age=3600");
-    write2log(LOG_WEB, 1, "Webserver static files ok");
-    ElegantOTA.begin(&httpServer);
-    write2log(LOG_WEB, 1, "Webserver ElegantOTA ok");
-    httpServer.begin();
-    webServerStarted = true;
-    write2log(LOG_WEB, 1, "Webserver .begin() ok");
+    startStaWebServer();
   } else {
-#ifdef DEBUG_SERIAL
+#if WIFI_NO_AP_FALLBACK
+    if (hasCredentials) {
+      isAPMode = false;
+      wifiStarted = false;
+      wifiLastReconnectTry = millis();
+  #ifdef DEBUG_SERIAL
+      Serial.println("WLAN-Daten vorhanden, Netz nicht erreichbar - laeuft ohne AP mit RTC weiter.");
+  #endif
+    } else {
+  #ifdef DEBUG_SERIAL
+      Serial.println("Keine WLAN-Zugangsdaten vorhanden, starte AP-Modus...");
+  #endif
+      startAPMode();
+    }
+#else
+  #ifdef DEBUG_SERIAL
     Serial.println("Kein WLAN verbunden, starte AP-Modus...");
-#endif
+  #endif
     startAPMode();
+#endif
   }
 }
 
 void wifiManager_loop(time_t now) {
   (void)now;
   unsigned long nowMs = millis();
+
+#if WIFI_OPTIONAL_RTC_CLOCK
+  const unsigned long effectiveReconnectInterval = WIFI_RETRY_INTERVAL_MS;
+#else
+  const unsigned long effectiveReconnectInterval = wifiReconnectInterval;
+#endif
 
   if (nowMs - wsLastCleanUpTime >= wsCleanUpInterval) {
     wsLastCleanUpTime = nowMs;
@@ -983,7 +1056,7 @@ void wifiManager_loop(time_t now) {
   if (WiFi.status() != WL_CONNECTED) {
     ntpSynced = false;
 #ifdef DO_TIMESYNC_ONLY
-    if (nowMs - ntpLastCheckTime >= ntpCheckInterval) {
+    if (wifi_ssid.length() > 0 && (nowMs - ntpLastCheckTime >= ntpCheckInterval)) {
       ntpLastCheckTime = nowMs;
       if (do_wifi_con()) {
         ntpSynced = getNTPTime();
@@ -997,21 +1070,35 @@ void wifiManager_loop(time_t now) {
       WiFi.mode(WIFI_OFF);
     }
 #else
-    if (nowMs - wifiLastReconnectTry >= wifiReconnectInterval) {
+    if (wifi_ssid.length() > 0 && (nowMs - wifiLastReconnectTry >= effectiveReconnectInterval)) {
       wifiLastReconnectTry = nowMs;
       if (do_wifi_con()) {
+#if WIFI_OPTIONAL_RTC_CLOCK
+        wifiStarted = true;
+        startStaWebServer();
+#endif
         ntpSynced = getNTPTime();
-        if (ntpSynced) ntpLastCheckTime = nowMs;
+        if (ntpSynced) {
+          ntpLastCheckTime = nowMs;
+#if WIFI_OPTIONAL_RTC_CLOCK && defined(HAS_RTC)
+          syncExternalRtcFromSystemTime();
+#endif
+        }
       }
     }
 #endif
   } else if (!ntpSynced || (nowMs - ntpLastCheckTime >= ntpCheckInterval)) {
     ntpSynced = getNTPTime();
     ntpLastCheckTime = nowMs;
+#if WIFI_OPTIONAL_RTC_CLOCK && defined(HAS_RTC)
+    if (ntpSynced) {
+      syncExternalRtcFromSystemTime();
+    }
+#endif
   }
 
 #ifdef MODULE1
-  if ( module1.html_update_set 
+  if ( module1.html_update_set
 #ifdef MODULE2
          || module2.html_update_set
 #ifdef MODULE3
@@ -1091,7 +1178,13 @@ void wifiManager_loop(time_t now) {
 #endif  //Module3
 #endif  //Module2
     myjson += String("}");
+#if WIFI_OPTIONAL_RTC_CLOCK
+    if (WiFi.status() == WL_CONNECTED) {
+      sendWsMessage(myjson);
+    }
+#else
     sendWsMessage(myjson);
+#endif
   }
 #endif  //module1
 }

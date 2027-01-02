@@ -1,22 +1,24 @@
 #include "common.h"
 
-// preferences
-/// @brief  @brief Ein Objekt für die Preferences
 Preferences preferences;
+unsigned short magicno = 0;
 
-int magicno;
 void prefs_init() {
-  unsigned short magicno;
+  magicno         = MAGICNO;
+  wifi_ssid       = "";
+  wifi_pass       = "";
+  tz_info         = TZ_INFO;
+  loop_alarmtime  = LOOP_ALARMTIME;
   do_log_module   = DO_LOG_MODULE;
   do_log_web      = DO_LOG_WEB;
   do_log_system   = DO_LOG_SYSTEM;
   do_log_critical = DO_LOG_CRITICAL;
 #if defined(MQTT_ENABLED)
-  do_mqtt      = MQTT_ACTIVE;
-  mqtt_server  = MQTT_SERVER;
-  mqtt_client  = MQTT_CLIENT;
+  do_mqtt          = MQTT_ACTIVE;
+  mqtt_server      = MQTT_SERVER;
+  mqtt_client      = MQTT_CLIENT;
   mqtt_topic_part2 = MQTT_TOPICP2;
-  do_log_mqtt  = DO_LOG_MQTT;
+  do_log_mqtt      = DO_LOG_MQTT;
 #endif
 #if defined(RF24GW_ENABLED)
   do_rf24gw         = RF24GW;
@@ -26,35 +28,45 @@ void prefs_init() {
   rf24gw_gw_no      = RF24GW_NO;
   do_log_rf24       = DO_LOG_RF24;
 #endif
-  if (preferences.begin("settings",false)) {
-    magicno = preferences.getUShort("magicno", 0);
-    if (magicno == MAGICNO) {
-      load_prefs();
-    } else {
-      store_prefs();
-    }
+
+  if (!preferences.begin("settings", false)) {
+    write2log(LOG_CRITICAL, 1, "Preferences konnten nicht geöffnet werden!");
+    return;
+  }
+
+  unsigned short storedMagic = preferences.getUShort("magicno", 0);
+  if (storedMagic == MAGICNO) {
+    preferences.end();
+    load_prefs();
   } else {
-    write2log(LOG_CRITICAL,1,"Preferences konnten nicht geöffnet werden!");
+    preferences.clear();  // echter Factory Reset (entfernt auch Alt-Keys)
+    preferences.end();
+    store_prefs();
   }
 }
 
 void load_prefs() {
-  magicno = preferences.getUShort("magicno", 0);
-  wifi_ssid = preferences.getString("wifi_ssid");
-  wifi_pass = preferences.getString("wifi_pass");
-  loop_alarmtime = preferences.getUInt("loop_alarmtime", LOOP_ALARMTIME);
+  if (!preferences.begin("settings", true)) {  // read-only reicht beim Laden
+    write2log(LOG_CRITICAL, 1, "Preferences konnten zum Lesen nicht geöffnet werden!");
+    return;
+  }
+  magicno         = preferences.getUShort("magicno", 0);
+  wifi_ssid       = preferences.getString("wifi_ssid", "");
+  wifi_pass       = preferences.getString("wifi_pass", "");
+  tz_info         = preferences.getString("tz_info", TZ_INFO);
+  loop_alarmtime  = preferences.getUInt("loop_alarmtime", LOOP_ALARMTIME);
   do_log_module   = preferences.getBool("do_log_module", DO_LOG_MODULE);
   do_log_web      = preferences.getBool("do_log_web", DO_LOG_WEB);
   do_log_system   = preferences.getBool("do_log_system", DO_LOG_SYSTEM);
   do_log_critical = preferences.getBool("do_log_critical", DO_LOG_CRITICAL);
 #if defined(MQTT_ENABLED)
-  do_mqtt      = preferences.getBool("do_mqtt", MQTT);
-  mqtt_server  = preferences.getString("mqtt_server", MQTT_SERVER);
-  mqtt_client  = preferences.getString("mqtt_client", MQTT_CLIENT);
+  do_mqtt          = preferences.getBool("do_mqtt", MQTT_ACTIVE);
+  mqtt_server      = preferences.getString("mqtt_server", MQTT_SERVER);
+  mqtt_client      = preferences.getString("mqtt_client", MQTT_CLIENT);
   mqtt_topic_part2 = preferences.getString("mqtt_topic_part2", MQTT_TOPICP2);
-  do_log_mqtt  = preferences.getBool("do_log_mqtt", DO_LOG_MQTT);
+  do_log_mqtt      = preferences.getBool("do_log_mqtt", DO_LOG_MQTT);
 #endif
-#if defined(RF24GW_ENABLED) 
+#if defined(RF24GW_ENABLED)
   do_rf24gw         = preferences.getBool("do_rf24gw", RF24GW);
   rf24gw_hub_server = preferences.getString("rf24gw_hub_server", RF24GW_HUB_SERVER);
   rf24gw_hub_port   = preferences.getUInt("rf24gw_hub_port", RF24GW_HUB_UDP_PORTNO);
@@ -66,13 +78,16 @@ void load_prefs() {
 }
 
 void store_prefs() {
-  // Die Preferences sind noch nicht initialisiert, daher werden die aktuellen Einstellungen 
-  // aus den Precompilerdirektiven genommen und zusätzlich in die Preferences geschrieben.
   Serial.println("Preferences werden gespeichert bzw. initialisiert...");
-  preferences.begin("settings", false);
+  if (!preferences.begin("settings", false)) {
+    write2log(LOG_CRITICAL, 1, "Preferences konnten zum Schreiben nicht geöffnet werden!");
+    return;
+  }
+  magicno = MAGICNO;
   preferences.putUShort("magicno", MAGICNO);
-  preferences.putString("wifi_ssid", wifi_ssid); 
+  preferences.putString("wifi_ssid", wifi_ssid);
   preferences.putString("wifi_pass", wifi_pass);
+  preferences.putString("tz_info", tz_info);
   preferences.putUInt("loop_alarmtime", loop_alarmtime);
   preferences.putBool("do_log_module", do_log_module);
   preferences.putBool("do_log_web", do_log_web);
@@ -95,6 +110,3 @@ void store_prefs() {
 #endif
   preferences.end();
 }
-
-
-

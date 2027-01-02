@@ -225,14 +225,6 @@ bool prozess_cmd(const String cmd, const String value)  {
     cmd_valid = true;
     cmd_no++;
   }
-  if ( cmd == "log_rf24" ) {
-    do_log_rf24 = ( value == "1" );
-    preferences.begin("settings",false);
-    preferences.putBool("do_log_rf24", do_log_rf24);
-    preferences.end();
-    cmd_valid = true;
-    cmd_no++;
-  }
 #endif
   if ( cmd == "?" || cmd == "help" ) {
     console_help();
@@ -247,7 +239,7 @@ bool prozess_cmd(const String cmd, const String value)  {
   if ( cmd == "loopalarmtime" ) {
     loop_alarmtime = value.toInt();
     preferences.begin("settings",false);
-    preferences.putUInt("loop_alarm", loop_alarmtime);
+    preferences.putUInt("loop_alarmtime", loop_alarmtime);
     preferences.end();
     String myjson = String("{\"clear_stat\":1") + String(",\"stat\":\"loopalarmtime: set to ") + 
                     String(loop_alarmtime) + String("\"}");
@@ -271,6 +263,22 @@ bool prozess_cmd(const String cmd, const String value)  {
       preferences.putString("wifi_pass", value);
       preferences.end();
       rebootflag = true;
+    }
+    cmd_valid = true;
+    cmd_no++;
+  }
+  if ( cmd == "tz_info" || cmd == "set_tz_info" ) {
+    String newTz = value;
+    newTz.trim();
+    if ( newTz.length() > 0 && newTz.length() < 64 && tz_info != newTz ) {
+      tz_info = newTz;
+      preferences.begin("settings", false);
+      preferences.putString("tz_info", tz_info);
+      preferences.end();
+      setenv("TZ", tz_info.c_str(), 1);
+      tzset();
+      time(&now);
+      localtime_r(&now, &timeinfo);
     }
     cmd_valid = true;
     cmd_no++;

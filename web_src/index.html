@@ -130,6 +130,18 @@
       <button type="button" class="button bg_bk" onclick="switch_ap();">WLAN konfigurieren</button>
     </fieldset>
 
+    <fieldset id="tz_fs" class="card">
+      <legend>Zeitzone</legend>
+      <div class="form_row">
+        <label for="tz_info">Zeitzone (POSIX)</label>
+        <select name="tz_info" id="tz_info">
+          <option value="WIB-7">Thailand / Indochina (UTC+7)</option>
+          <option value="CET-1CEST,M3.5.0,M10.5.0/3">Deutschland (MEZ/MESZ)</option>
+          <option value="UTC0">UTC</option>
+        </select>
+      </div>
+    </fieldset>
+
     <fieldset id="rf24gw_fs" class="card">
       <legend>RF24 Gateway</legend>
       <label class="check_row" for="rf24gw">

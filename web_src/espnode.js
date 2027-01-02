@@ -9,6 +9,7 @@ let tab_active = 1;
 let audio_apps = 0;
 
 const savedSettings = {
+  tz_info: "",
   mqtt_active: false,
   mqttserver: "",
   mqttclient: "",
@@ -754,6 +755,23 @@ function prozessJS(key, val) {
     case "log_system": savedSettings.log_system = val == 1; setChecked("log_system", val == 1); break;
     case "log_critical": savedSettings.log_critical = val == 1; setChecked("log_critical", val == 1); break;
 
+    case "set_tz_info": {
+      const tzVal = String(val ?? "");
+      savedSettings.tz_info = tzVal;
+      const tzEl = $("tz_info");
+      if (tzEl && tzVal !== "") {
+        const hasOption = Array.from(tzEl.options).some((opt) => opt.value === tzVal);
+        if (!hasOption) {
+          const customOpt = document.createElement("option");
+          customOpt.value = tzVal;
+          customOpt.textContent = `Benutzerdefiniert (${tzVal})`;
+          tzEl.appendChild(customOpt);
+        }
+        tzEl.value = tzVal;
+      }
+      break;
+    }
+
     case "wifi_network": {
       const text = String(val ?? "").replace(/<[^>]*>/g, "").trim();
       if (text === "Scan not finished") {
@@ -1271,6 +1289,12 @@ function store() {
   savedSettings.log_web = syncCheckbox("log_web", savedSettings.log_web);
   savedSettings.log_system = syncCheckbox("log_system", savedSettings.log_system);
   savedSettings.log_critical = syncCheckbox("log_critical", savedSettings.log_critical);
+
+  const tzVal = $("tz_info")?.value;
+  if (tzVal !== undefined && tzVal !== "" && savedSettings.tz_info !== tzVal) {
+    payload.tz_info = String(tzVal);
+    savedSettings.tz_info = tzVal;
+  }
 
   if (Object.keys(payload).length === 0) {
     alert("Keine Änderungen vorhanden");
